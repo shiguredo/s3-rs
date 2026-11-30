@@ -8,7 +8,7 @@ readme = "README.md"
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
-include = ["/README.md", "/src/**"]
+include = ["/README.md", "/src/**", "/LICENSE"]
 
 [dependencies]
 # 署名計算 (SHA-256, HMAC-SHA256) とチェックサム計算 (SHA-256, SHA-1)

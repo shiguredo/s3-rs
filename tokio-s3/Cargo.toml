@@ -8,7 +8,7 @@ readme = "README.md"
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
-include = ["/README.md", "/src/**"]
+include = ["/README.md", "/src/**", "/LICENSE"]
 
 [dependencies]
 # TLS (暗号バックエンドは aws-lc-rs に統一する)
