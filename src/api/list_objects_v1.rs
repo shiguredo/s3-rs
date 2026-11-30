@@ -69,7 +69,7 @@ impl<'a> ListObjectsFluentBuilder<'a> {
     /// エンコードされた値をそのまま marker に渡すか、デコードしてから渡すかで
     /// サーバー実装により挙動が異なるため、対象サーバーの仕様を確認すること。
     ///
-    /// 仕様: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjects.html
+    /// 仕様: <https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjects.html>
     /// > This element is returned only if you have the delimiter request parameter specified.
     /// > If the response does not include the NextMarker element and it is truncated,
     /// > you can use the value of the last Key element in the response as the marker parameter.

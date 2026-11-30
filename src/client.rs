@@ -1,3 +1,7 @@
+//! S3 クライアント本体と設定ビルダーを定義するモジュール
+//!
+//! エンドポイントの解決と各 API ビルダーの生成を行う。
+
 use crate::api::{
     AbortMultipartUploadFluentBuilder, CompleteMultipartUploadFluentBuilder,
     CopyObjectFluentBuilder, CreateBucketFluentBuilder, CreateMultipartUploadFluentBuilder,

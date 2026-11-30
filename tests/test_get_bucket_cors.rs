@@ -96,7 +96,7 @@ fn test_cors_rule_id_empty() {
         .allowed_origins("*")
         .allowed_methods("GET")
         .build()
-        .expect("build should succeed");
+        .expect("CorsRule の構築に成功すること");
     assert_eq!(rule.id.as_deref(), Some(""));
 }
 

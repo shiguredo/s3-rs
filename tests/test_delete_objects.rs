@@ -19,7 +19,7 @@ fn test_client() -> Client {
             "test",
         ))
         .build()
-        .expect("config build failed");
+        .expect("テスト用 Config の構築に成功すること");
     Client::from_conf(config)
 }
 
@@ -44,13 +44,13 @@ fn test_last_modified_time_imf_fixdate_format() {
             quiet: None,
         })
         .build_request(SystemTime::UNIX_EPOCH + Duration::from_secs(1_729_004_645))
-        .expect("build_request failed");
+        .expect("build_request に成功すること");
 
-    let body = String::from_utf8(request.body).expect("body should be valid UTF-8");
+    let body = String::from_utf8(request.body).expect("リクエストボディが UTF-8 であること");
     // IMF-fixdate 形式: "Tue, 15 Oct 2024 15:04:05 GMT"
     assert!(
         body.contains("<LastModifiedTime>Tue, 15 Oct 2024 15:04:05 GMT</LastModifiedTime>"),
-        "LastModifiedTime should be in IMF-fixdate format, got: {body}"
+        "LastModifiedTime は IMF-fixdate 形式であること: {body}"
     );
 }
 

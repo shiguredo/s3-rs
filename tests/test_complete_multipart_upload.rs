@@ -30,8 +30,8 @@ fn test_parse_response_checksums_from_xml_body() {
         headers: vec![],
         body: xml.as_bytes().to_vec(),
     };
-    let output =
-        CompleteMultipartUploadFluentBuilder::parse_response(&response).expect("parse failed");
+    let output = CompleteMultipartUploadFluentBuilder::parse_response(&response)
+        .expect("XML ボディのパースに成功すること");
 
     // XML ボディから読み取った checksum が Some になる
     assert_eq!(output.checksum_crc32.as_deref(), Some("c2VydmljZQ=="));
@@ -62,8 +62,8 @@ fn test_parse_response_no_checksums_in_xml_body() {
         headers: vec![],
         body: xml.as_bytes().to_vec(),
     };
-    let output =
-        CompleteMultipartUploadFluentBuilder::parse_response(&response).expect("parse failed");
+    let output = CompleteMultipartUploadFluentBuilder::parse_response(&response)
+        .expect("XML ボディのパースに成功すること");
 
     // checksum タグが無ければ None
     assert!(output.checksum_crc32.is_none());
@@ -101,8 +101,8 @@ fn test_parse_response_ignores_checksum_headers() {
         ],
         body: xml.as_bytes().to_vec(),
     };
-    let output =
-        CompleteMultipartUploadFluentBuilder::parse_response(&response).expect("parse failed");
+    let output = CompleteMultipartUploadFluentBuilder::parse_response(&response)
+        .expect("XML ボディのパースに成功すること");
 
     // ヘッダーに値があっても XML ボディに無ければ None
     assert!(output.checksum_crc32.is_none());
@@ -152,7 +152,7 @@ fn test_client() -> Client {
             "test",
         ))
         .build()
-        .expect("config build failed");
+        .expect("テスト用 Config の構築に成功すること");
     Client::from_conf(config)
 }
 

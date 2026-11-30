@@ -1,3 +1,7 @@
+//! HTTP/1.1 と TLS による S3 エンドポイントとの I/O 層
+//!
+//! リクエストのエンコード・送信・レスポンスのデコードと接続プールを提供する。
+
 // -------------------------------------------------------
 // I/O 層
 // -------------------------------------------------------
@@ -176,6 +180,10 @@ pub(crate) enum PooledStream {
     Plain(tokio::net::TcpStream),
 }
 
+// 接続プールは「状態を単一のタスクに所有させて mpsc で操作を依頼する」構成も検討したが、
+// 接続の返却 (release) は同期関数から呼ぶ必要があり、所有者タスクへの問い合わせと応答を
+// 非同期で行う仕組みが別途必要になる。ここでのロックは Vec の push / pop のみで await を
+// またがず保持時間が短いため、チャネル構成より単純な std::sync::Mutex を選んでいる。
 /// S3 エンドポイントへの接続プール
 ///
 /// マルチパートアップロード時に TLS ハンドシェイクのコストを削減する。
@@ -207,7 +215,12 @@ impl ConnectionPool {
     pub(crate) async fn acquire(
         &self,
     ) -> Result<PooledStream, Box<dyn std::error::Error + Send + Sync>> {
-        if let Some(conn) = self.connections.lock().unwrap().pop() {
+        if let Some(conn) = self
+            .connections
+            .lock()
+            .expect("failed to lock connection pool")
+            .pop()
+        {
             return Ok(conn);
         }
         self.create_new().await
@@ -231,7 +244,10 @@ impl ConnectionPool {
 
     /// 接続をプールに返却する
     pub(crate) fn release(&self, conn: PooledStream) {
-        self.connections.lock().unwrap().push(conn);
+        self.connections
+            .lock()
+            .expect("failed to lock connection pool")
+            .push(conn);
     }
 }
 

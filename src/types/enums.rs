@@ -1,3 +1,7 @@
+//! aws-sdk-rust 互換の型付き enum を定義するモジュール
+//!
+//! S3 API の列挙値を型として表現する。未知の値は `Unknown(String)` で保持する。
+
 use std::fmt;
 
 use crate::error::Error;
@@ -8,7 +12,7 @@ use crate::error::Error;
 //
 // 各 enum は以下の方針で実装する:
 //
-// - `#[non_exhaustive]` を付けて将来の値追加で網羅エラーを起こさないようにする
+// - variant の追加は破壊的変更として扱う (利用側の match の網羅性チェックを保つため)
 // - `Unknown(String)` variant により S3 互換ストレージが返す未知の値を保持する (前方互換性)
 // - `as_str()` / `From<&str>` を提供する (aws-sdk-rust 互換)
 // - variants は aws-sdk-rust の対応 enum と完全に揃える
@@ -17,7 +21,7 @@ use crate::error::Error;
 // `FromStr` を実装する)。不明な値は `Error::InvalidResponse` を返す。
 
 /// ライフサイクルルールの有効/無効
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExpirationStatus {
     Enabled,
     Disabled,
@@ -25,7 +29,7 @@ pub enum ExpirationStatus {
 
 impl ExpirationStatus {
     /// S3 API の文字列表現を返す
-    pub fn as_str(&self) -> &str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Enabled => "Enabled",
             Self::Disabled => "Disabled",
@@ -57,7 +61,6 @@ impl std::str::FromStr for ExpirationStatus {
 /// `Md5` / `Sha512` / `Xxhash128` / `Xxhash3` / `Xxhash64` を指定すると
 /// `Error::InvalidInput` を返す。型としては aws-sdk-rust と揃え、
 /// 将来の実装拡張に備える。
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ChecksumAlgorithm {
     Crc32,
@@ -119,7 +122,6 @@ impl fmt::Display for ChecksumAlgorithm {
 /// チェックサム取得モード
 ///
 /// GetObject / HeadObject の `checksum_mode` で使う。
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ChecksumMode {
     Enabled,
@@ -154,7 +156,6 @@ impl fmt::Display for ChecksumMode {
 /// サーバーサイド暗号化アルゴリズム
 ///
 /// PutObject / CopyObject / CreateMultipartUpload の `server_side_encryption` で使う。
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ServerSideEncryption {
     Aes256,
@@ -198,7 +199,6 @@ impl fmt::Display for ServerSideEncryption {
 /// 既定 ACL
 ///
 /// PutObject / CopyObject / CreateMultipartUpload / CreateBucket の `acl` で使う。
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ObjectCannedAcl {
     AuthenticatedRead,
@@ -254,7 +254,6 @@ impl fmt::Display for ObjectCannedAcl {
 /// および ListObjectsV2 / ListObjectVersions / GetObject 等のレスポンスで使う。
 ///
 /// variants は aws-sdk-rust の `StorageClass` と完全に揃える。
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StorageClass {
     DeepArchive,
@@ -323,7 +322,6 @@ impl fmt::Display for StorageClass {
 }
 
 /// CopyObject のメタデータ転送ディレクティブ
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum MetadataDirective {
     Copy,
@@ -359,7 +357,6 @@ impl fmt::Display for MetadataDirective {
 }
 
 /// CopyObject のタグ転送ディレクティブ
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TaggingDirective {
     Copy,
@@ -397,7 +394,6 @@ impl fmt::Display for TaggingDirective {
 /// レスポンスのオブジェクトキーエンコーディング種別
 ///
 /// ListObjectsV2 / ListObjectVersions / ListMultipartUploads の `encoding_type` で使う。
-#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EncodingType {
     Url,

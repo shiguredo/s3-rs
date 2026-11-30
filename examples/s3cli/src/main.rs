@@ -1,24 +1,24 @@
-/// aws s3 互換の S3 CLI ツール
-///
-/// 使い方:
-///   s3cli cp <src> <dst> [--content-type TYPE] [--recursive]
-///   s3cli mv <src> <dst> [--recursive]
-///   s3cli sync <src> <dst> [--delete] [--size-only] [--exact-timestamps]
-///   s3cli ls [s3://bucket[/prefix]] [--recursive] [--human-readable] [--summarize]
-///   s3cli ls                         (バケット一覧)
-///   s3cli rm <s3://bucket/key> [--recursive]
-///   s3cli mb s3://bucket-name
-///   s3cli rb s3://bucket-name [--force]
-///   s3cli presign <s3://bucket/key> [--expires-in SECONDS]
-///   s3cli check-storage-class <s3://bucket[/prefix]> [--page-size N]
-///
-/// 環境変数:
-///   AWS_ACCESS_KEY_ID       - アクセスキー ID
-///   AWS_SECRET_ACCESS_KEY   - シークレットアクセスキー
-///   AWS_DEFAULT_REGION      - リージョン (デフォルト: ap-northeast-1)
-///   AWS_ENDPOINT_URL_S3     - カスタムエンドポイント
-///   S3CLI_PATH_STYLE        - パススタイルアクセス (1 で有効)
-///   S3CLI_IGNORE_CERT_CHECK - TLS 証明書の検証を無視する (1 で有効)
+//! aws s3 互換の S3 CLI ツール
+//!
+//! 使い方:
+//!   s3cli cp <src> <dst> [--content-type TYPE] [--recursive]
+//!   s3cli mv <src> <dst> [--recursive]
+//!   s3cli sync <src> <dst> [--delete] [--size-only] [--exact-timestamps]
+//!   s3cli ls [s3://bucket[/prefix]] [--recursive] [--human-readable] [--summarize]
+//!   s3cli ls                         (バケット一覧)
+//!   s3cli rm <s3://bucket/key> [--recursive]
+//!   s3cli mb s3://bucket-name
+//!   s3cli rb s3://bucket-name [--force]
+//!   s3cli presign <s3://bucket/key> [--expires-in SECONDS]
+//!   s3cli check-storage-class <s3://bucket[/prefix]> [--page-size N]
+//!
+//! 環境変数:
+//!   AWS_ACCESS_KEY_ID       - アクセスキー ID
+//!   AWS_SECRET_ACCESS_KEY   - シークレットアクセスキー
+//!   AWS_DEFAULT_REGION      - リージョン (デフォルト: ap-northeast-1)
+//!   AWS_ENDPOINT_URL_S3     - カスタムエンドポイント
+//!   S3CLI_PATH_STYLE        - パススタイルアクセス (1 で有効)
+//!   S3CLI_IGNORE_CERT_CHECK - TLS 証明書の検証を無視する (1 で有効)
 mod commands;
 mod ops;
 mod params;
@@ -50,7 +50,7 @@ fn run() -> noargs::Result<()> {
         .unwrap_or(false);
     let tls_config = Arc::new(transport::build_tls_config(ignore_cert_check));
 
-    let rt = tokio::runtime::Runtime::new().unwrap();
+    let rt = tokio::runtime::Runtime::new().expect("failed to build the Tokio runtime");
 
     if noargs::cmd("cp")
         .doc("Copy files to/from S3")

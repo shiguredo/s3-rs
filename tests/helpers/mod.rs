@@ -55,7 +55,7 @@ pub async fn send<T>(
     parse: impl FnOnce(&S3Response) -> Result<T, shiguredo_s3::Error>,
 ) -> T {
     let response = execute(request).await;
-    parse(&response).expect("failed to parse response")
+    parse(&response).expect("レスポンスのパースに成功すること")
 }
 
 /// PresignedRequest を HTTP/1.1 で送信して S3Response を返す
@@ -98,19 +98,21 @@ pub async fn execute_presigned(presigned: &PresignedRequest) -> S3Response {
 
 /// S3Request を shiguredo_http11 の Request に変換してエンコードする
 fn encode_request(s3_request: &S3Request) -> Vec<u8> {
-    let method = Method::new(&s3_request.method).expect("failed to parse method");
-    let mut request =
-        shiguredo_http11::Request::new(method, &s3_request.uri).expect("failed to build request");
+    let method = Method::new(&s3_request.method).expect("HTTP メソッドのパースに成功すること");
+    let mut request = shiguredo_http11::Request::new(method, &s3_request.uri)
+        .expect("HTTP リクエストの構築に成功すること");
     for (name, value) in &s3_request.headers {
-        let header_name = HeaderName::new(name).expect("failed to parse header name");
+        let header_name = HeaderName::new(name).expect("ヘッダー名のパースに成功すること");
         request
             .add_header(header_name, value)
-            .expect("failed to add header");
+            .expect("ヘッダーの追加に成功すること");
     }
     if !s3_request.body.is_empty() {
         request.set_body(s3_request.body.clone());
     }
-    request.encode().expect("failed to encode request")
+    request
+        .encode()
+        .expect("HTTP リクエストのエンコードに成功すること")
 }
 
 /// shiguredo_http11 の Response を S3Response に変換する
@@ -133,30 +135,41 @@ fn into_s3_response(response: shiguredo_http11::Response) -> S3Response {
 async fn send_encoded(method: &str, addr: &str, encoded: &[u8]) -> S3Response {
     let tcp = tokio::net::TcpStream::connect(addr)
         .await
-        .expect("failed to connect");
+        .expect("TCP 接続に成功すること");
 
     let (mut reader, mut writer) = tokio::io::split(tcp);
     writer
         .write_all(encoded)
         .await
-        .expect("failed to write request");
+        .expect("リクエストの送信に成功すること");
 
     let mut decoder = ResponseDecoder::new();
     decoder.set_request_method(method);
 
     let mut buf = [0u8; 8192];
     loop {
-        let n = reader.read(&mut buf).await.expect("failed to read");
+        let n = reader
+            .read(&mut buf)
+            .await
+            .expect("レスポンスの読み込みに成功すること");
         if n == 0 {
             // サーバーが接続を閉じた場合は EOF を通知してパースを試みる
             decoder.mark_eof();
-            if let Some(response) = decoder.decode().expect("decode error") {
+            if let Some(response) = decoder
+                .decode()
+                .expect("レスポンスのデコードに成功すること")
+            {
                 return into_s3_response(response);
             }
-            panic!("unexpected EOF");
+            panic!("レスポンスを受信する前に接続が切断されました");
         }
-        decoder.feed(&buf[..n]).expect("feed error");
-        if let Some(response) = decoder.decode().expect("decode error") {
+        decoder
+            .feed(&buf[..n])
+            .expect("デコーダーへのデータ供給に成功すること");
+        if let Some(response) = decoder
+            .decode()
+            .expect("レスポンスのデコードに成功すること")
+        {
             return into_s3_response(response);
         }
     }

@@ -18,7 +18,7 @@ fn test_client() -> Client {
             "test",
         ))
         .build()
-        .expect("config build failed");
+        .expect("テスト用 Config の構築に成功すること");
     Client::from_conf(config)
 }
 
@@ -41,7 +41,7 @@ fn test_presigned_includes_conditional_headers() {
             3600,
             SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
         )
-        .expect("presigned URL generation failed");
+        .expect("Presigned URL の生成に成功すること");
 
     assert_eq!(presigned.method, "HEAD");
 
@@ -59,7 +59,7 @@ fn test_presigned_includes_conditional_headers() {
         .url
         .split('&')
         .find(|s| s.starts_with("X-Amz-SignedHeaders="))
-        .expect("X-Amz-SignedHeaders not found");
+        .expect("X-Amz-SignedHeaders が URL に含まれること");
     assert!(signed_headers.contains("range"));
     assert!(signed_headers.contains("if-match"));
     assert!(signed_headers.contains("if-none-match"));
@@ -103,7 +103,7 @@ fn test_presigned_part_number_in_range() {
         .key("test-key")
         .part_number(1)
         .presigned(3600, now)
-        .expect("presigned URL generation failed");
+        .expect("Presigned URL の生成に成功すること");
     assert!(presigned.url.contains("partNumber=1"));
 
     let presigned = client
@@ -112,6 +112,6 @@ fn test_presigned_part_number_in_range() {
         .key("test-key")
         .part_number(10000)
         .presigned(3600, now)
-        .expect("presigned URL generation failed");
+        .expect("Presigned URL の生成に成功すること");
     assert!(presigned.url.contains("partNumber=10000"));
 }

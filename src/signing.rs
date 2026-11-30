@@ -1,39 +1,24 @@
+//! AWS Signature V4 の署名計算モジュール
+//!
+//! 正規リクエストの構築、署名キーの導出、Authorization ヘッダーと
+//! Presigned URL 用署名の計算を行う。
+
 use crate::credential::Credentials;
 pub(crate) use crate::datetime::UtcDateTime;
 
 // -------------------------------------------------------
-// 暗号プリミティブ (feature で切り替え)
+// 暗号プリミティブ
 // -------------------------------------------------------
 
 /// SHA-256 ハッシュを計算する
 ///
 /// 署名計算とチェックサム計算の両方で使用する共通関数。
-/// 両方の feature が有効な場合は rust-crypto を優先する。
-#[cfg(feature = "rust-crypto")]
-pub(crate) fn sha256(data: &[u8]) -> [u8; 32] {
-    use sha2::Digest;
-    sha2::Sha256::digest(data).into()
-}
-
-#[cfg(all(feature = "aws_lc_rs", not(feature = "rust-crypto")))]
 pub(crate) fn sha256(data: &[u8]) -> [u8; 32] {
     let d = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, data);
     d.as_ref().try_into().expect("SHA-256 digest is 32 bytes")
 }
 
 /// HMAC-SHA256 を計算する
-///
-/// 両方の feature が有効な場合は rust-crypto を優先する
-#[cfg(feature = "rust-crypto")]
-fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
-    use hmac::{KeyInit, Mac};
-    let mut mac =
-        hmac::Hmac::<sha2::Sha256>::new_from_slice(key).expect("HMAC key length is invalid");
-    mac.update(data);
-    mac.finalize().into_bytes().into()
-}
-
-#[cfg(all(feature = "aws_lc_rs", not(feature = "rust-crypto")))]
 fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
     let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, key);
     let tag = aws_lc_rs::hmac::sign(&key, data);
@@ -328,7 +313,8 @@ mod tests {
 
     /// テストベクトル用の日時 (2013-05-24T00:00:00Z) を生成する
     fn test_datetime() -> UtcDateTime {
-        UtcDateTime::from_unix_timestamp(TEST_TIMESTAMP).expect("valid timestamp")
+        UtcDateTime::from_unix_timestamp(TEST_TIMESTAMP)
+            .expect("テストベクトル用の日時変換に成功すること")
     }
 
     #[test]

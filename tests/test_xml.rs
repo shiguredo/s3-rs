@@ -19,7 +19,7 @@ fn test_client() -> Client {
             "test",
         ))
         .build()
-        .expect("config build failed");
+        .expect("テスト用 Config の構築に成功すること");
     Client::from_conf(config)
 }
 

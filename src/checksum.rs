@@ -65,19 +65,12 @@ pub(crate) fn compute_checksum(
 }
 
 // -------------------------------------------------------
-// SHA-1 (feature で切り替え)
+// SHA-1
 // -------------------------------------------------------
 
 /// SHA-1 ハッシュを計算する
 ///
-/// 両方の feature が有効な場合は rust-crypto を優先する
-#[cfg(feature = "rust-crypto")]
-fn sha1_digest(data: &[u8]) -> [u8; 20] {
-    use sha1::Digest;
-    sha1::Sha1::digest(data).into()
-}
-
-#[cfg(all(feature = "aws_lc_rs", not(feature = "rust-crypto")))]
+/// S3 のレガシーなチェックサム用途でのみ使用する。
 fn sha1_digest(data: &[u8]) -> [u8; 20] {
     let d = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA1_FOR_LEGACY_USE_ONLY, data);
     d.as_ref().try_into().expect("SHA-1 digest is 20 bytes")
@@ -90,11 +83,11 @@ mod tests {
     #[test]
     fn test_header_name_supported() {
         assert_eq!(
-            header_name(&ChecksumAlgorithm::Crc32).unwrap(),
+            header_name(&ChecksumAlgorithm::Crc32).expect("CRC32 のヘッダー名が返ること"),
             "x-amz-checksum-crc32"
         );
         assert_eq!(
-            header_name(&ChecksumAlgorithm::Sha256).unwrap(),
+            header_name(&ChecksumAlgorithm::Sha256).expect("SHA-256 のヘッダー名が返ること"),
             "x-amz-checksum-sha256"
         );
     }
@@ -110,7 +103,8 @@ mod tests {
     /// 空のデータに対する SHA-256 チェックサムを検証する
     #[test]
     fn test_compute_checksum_sha256_empty() {
-        let result = compute_checksum(&ChecksumAlgorithm::Sha256, b"").unwrap();
+        let result = compute_checksum(&ChecksumAlgorithm::Sha256, b"")
+            .expect("SHA-256 チェックサムの計算に成功すること");
         // SHA-256("") の Base64
         assert_eq!(result, "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=");
     }
@@ -118,7 +112,8 @@ mod tests {
     /// 既知の入力に対する CRC32 チェックサムを検証する
     #[test]
     fn test_compute_checksum_crc32() {
-        let result = compute_checksum(&ChecksumAlgorithm::Crc32, b"Hello, world!").unwrap();
+        let result = compute_checksum(&ChecksumAlgorithm::Crc32, b"Hello, world!")
+            .expect("CRC32 チェックサムの計算に成功すること");
         // CRC32("Hello, world!") = 0xEBE6C6E6 → big-endian → Base64
         let expected = Base64::encode_string(&0xEBE6C6E6u32.to_be_bytes());
         assert_eq!(result, expected);
@@ -127,7 +122,8 @@ mod tests {
     /// 空のデータに対する SHA-1 チェックサムを検証する
     #[test]
     fn test_compute_checksum_sha1_empty() {
-        let result = compute_checksum(&ChecksumAlgorithm::Sha1, b"").unwrap();
+        let result = compute_checksum(&ChecksumAlgorithm::Sha1, b"")
+            .expect("SHA-1 チェックサムの計算に成功すること");
         // SHA-1("") の Base64
         assert_eq!(result, "2jmj7l5rSw0yVb/vlWAYkK/YBwk=");
     }

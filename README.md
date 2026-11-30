@@ -50,29 +50,22 @@ Please read <https://github.com/shiguredo/oss> before use.
 
 ### 署名計算・チェックサム計算 (SHA-256 / SHA-1 / HMAC-SHA256)
 
-feature flags で暗号ライブラリを切り替えられます。
-署名計算 (SHA-256, HMAC-SHA256) とチェックサム計算 (SHA-256, SHA-1) の両方に使用します。
-
-| feature | クレート | 備考 |
-|---|---|---|
-| `rust-crypto` (デフォルト) | sha2 / sha1 / hmac | pure Rust 実装 |
-| `aws_lc_rs` | aws-lc-rs | rustls で aws-lc-rs を使用する場合はこちらを指定すること |
+署名計算 (SHA-256, HMAC-SHA256) とチェックサム計算 (SHA-256, SHA-1) には
+aws-lc-rs を使用します。
 
 ```toml
-# デフォルト (rust-crypto)
 shiguredo_s3 = "<version>"
-
-# aws_lc_rs を使用する場合
-shiguredo_s3 = { version = "<version>", default-features = false, features = ["aws_lc_rs"] }
 ```
+
+rustls の暗号バックエンドも aws-lc-rs に統一すると、暗号実装を 1 つにできます。
 
 ### チェックサム計算 (CRC32 / CRC32C / CRC64NVME)
 
-- crc-fast を使用 (feature に依存しない共通依存)
+- crc-fast を使用
 
 ### その他
 
-- Content-MD5 / SSE-C key MD5 計算は md-5 + base64 を使用
+- Content-MD5 / SSE-C key MD5 計算は md-5 + base64ct を使用
 - XML パースは xml を使用
 
 ## Fluent Builder API (aws-sdk-rust スタイル)

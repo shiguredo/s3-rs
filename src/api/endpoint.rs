@@ -1,3 +1,5 @@
+//! エンドポイント URL の解決とパススタイル判定を行うモジュール
+
 use crate::credential::Credentials;
 use crate::signing::uri_encode_path;
 

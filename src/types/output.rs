@@ -1,3 +1,5 @@
+//! S3 API のレスポンスを表す出力型を定義するモジュール
+
 use std::time::SystemTime;
 
 use super::enums::{ChecksumAlgorithm, EncodingType, ServerSideEncryption, StorageClass};

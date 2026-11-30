@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn test_civil_from_unix_timestamp_epoch() {
-        let c = civil_from_unix_timestamp(0).expect("epoch");
+        let c = civil_from_unix_timestamp(0).expect("UNIX epoch の変換に成功すること");
         assert_eq!(c.year, 1970);
         assert_eq!(c.month, 1);
         assert_eq!(c.day, 1);
@@ -340,7 +340,7 @@ mod tests {
         assert_eq!(c.second, 0);
         assert_eq!(c.days_since_epoch, 0);
 
-        let dt = UtcDateTime::from_unix_timestamp(0).expect("from_unix_timestamp");
+        let dt = UtcDateTime::from_unix_timestamp(0).expect("UNIX epoch の変換に成功すること");
         assert_eq!(dt.iso8601(), "19700101T000000Z");
         assert_eq!(dt.date_stamp(), "19700101");
     }
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn test_civil_from_unix_timestamp_known_date() {
         // 2024-01-15 12:30:45 UTC
-        let c = civil_from_unix_timestamp(1705321845).expect("known date");
+        let c = civil_from_unix_timestamp(1705321845).expect("既知の日時の変換に成功すること");
         assert_eq!(c.year, 2024);
         assert_eq!(c.month, 1);
         assert_eq!(c.day, 15);
@@ -356,18 +356,23 @@ mod tests {
         assert_eq!(c.minute, 30);
         assert_eq!(c.second, 45);
 
-        let dt = UtcDateTime::from_unix_timestamp(1705321845).expect("known date");
+        let dt =
+            UtcDateTime::from_unix_timestamp(1705321845).expect("既知の日時の変換に成功すること");
         assert_eq!(dt.iso8601(), "20240115T123045Z");
     }
 
     #[test]
     fn test_unix_timestamp_from_civil_round_trip() {
         for &secs in &[0u64, 1, 86399, 86400, 1_705_321_845, 4_102_444_800] {
-            let c = civil_from_unix_timestamp(secs).expect("civil");
+            let c =
+                civil_from_unix_timestamp(secs).expect("UNIX タイムスタンプの変換に成功すること");
             let back =
                 unix_timestamp_from_civil(c.year, c.month, c.day, c.hour, c.minute, c.second)
-                    .expect("round-trip");
-            assert_eq!(secs, back, "round-trip failed for {secs}");
+                    .expect("日時から UNIX タイムスタンプへの変換に成功すること");
+            assert_eq!(
+                secs, back,
+                "UNIX タイムスタンプのラウンドトリップに失敗した: {secs}"
+            );
         }
     }
 
@@ -399,7 +404,7 @@ mod tests {
 
     #[test]
     fn test_format_imf_fixdate_epoch() {
-        let result = format_imf_fixdate(UNIX_EPOCH).unwrap();
+        let result = format_imf_fixdate(UNIX_EPOCH).expect("IMF-fixdate への変換に成功すること");
         assert_eq!(result, "Thu, 01 Jan 1970 00:00:00 GMT");
     }
 
@@ -407,27 +412,29 @@ mod tests {
     fn test_format_imf_fixdate_known_date() {
         // 2024-01-15 12:30:45 UTC は月曜日
         let t = UNIX_EPOCH + Duration::from_secs(1_705_321_845);
-        let result = format_imf_fixdate(t).unwrap();
+        let result = format_imf_fixdate(t).expect("IMF-fixdate への変換に成功すること");
         assert_eq!(result, "Mon, 15 Jan 2024 12:30:45 GMT");
     }
 
     #[test]
     fn test_parse_imf_fixdate_epoch() {
-        let t = parse_imf_fixdate("Thu, 01 Jan 1970 00:00:00 GMT").unwrap();
+        let t = parse_imf_fixdate("Thu, 01 Jan 1970 00:00:00 GMT")
+            .expect("IMF-fixdate のパースに成功すること");
         assert_eq!(t, UNIX_EPOCH);
     }
 
     #[test]
     fn test_parse_imf_fixdate_known_date() {
-        let t = parse_imf_fixdate("Mon, 15 Jan 2024 12:30:45 GMT").unwrap();
+        let t = parse_imf_fixdate("Mon, 15 Jan 2024 12:30:45 GMT")
+            .expect("IMF-fixdate のパースに成功すること");
         assert_eq!(t, UNIX_EPOCH + Duration::from_secs(1_705_321_845));
     }
 
     #[test]
     fn test_parse_imf_fixdate_round_trip() {
         let original = UNIX_EPOCH + Duration::from_secs(1_705_321_845);
-        let formatted = format_imf_fixdate(original).unwrap();
-        let parsed = parse_imf_fixdate(&formatted).unwrap();
+        let formatted = format_imf_fixdate(original).expect("IMF-fixdate への変換に成功すること");
+        let parsed = parse_imf_fixdate(&formatted).expect("IMF-fixdate のパースに成功すること");
         assert_eq!(original, parsed);
     }
 
@@ -439,13 +446,13 @@ mod tests {
 
     #[test]
     fn test_parse_iso8601_with_milliseconds() {
-        let t = parse_iso8601("2024-01-15T12:30:45.123Z").unwrap();
+        let t = parse_iso8601("2024-01-15T12:30:45.123Z").expect("ISO 8601 のパースに成功すること");
         assert_eq!(t, UNIX_EPOCH + Duration::from_secs(1_705_321_845));
     }
 
     #[test]
     fn test_parse_iso8601_no_fraction() {
-        let t = parse_iso8601("2024-01-15T12:30:45Z").unwrap();
+        let t = parse_iso8601("2024-01-15T12:30:45Z").expect("ISO 8601 のパースに成功すること");
         assert_eq!(t, UNIX_EPOCH + Duration::from_secs(1_705_321_845));
     }
 
@@ -460,5 +467,22 @@ mod tests {
         assert!(parse_iso8601("2024-01-15T12:30:45.Z").is_err());
         // 小数点の後に非数字
         assert!(parse_iso8601("2024-01-15T12:30:45.abcZ").is_err());
+    }
+
+    /// 1970-01-01 から 2100-12-31 までの全暦日で相互変換を検証する
+    ///
+    /// うるう年・月末・年末の境界を全て含むため、日付計算の回帰を検出できる。
+    #[test]
+    fn test_unix_timestamp_round_trip_all_days() {
+        let end = unix_timestamp_from_civil(2100, 12, 31, 23, 59, 59)
+            .expect("終端日時の変換に成功すること");
+        for day in 0..=(end / 86400) {
+            let secs = day * 86400;
+            let c = civil_from_unix_timestamp(secs).expect("日時の変換に成功すること");
+            let back =
+                unix_timestamp_from_civil(c.year, c.month, c.day, c.hour, c.minute, c.second)
+                    .expect("UNIX タイムスタンプの変換に成功すること");
+            assert_eq!(back, secs, "日時のラウンドトリップに失敗した: {secs}");
+        }
     }
 }

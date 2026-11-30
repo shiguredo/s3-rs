@@ -1,3 +1,5 @@
+//! API 実装で共有するバリデーションとヘッダー・XML 解析のユーティリティ
+
 use crate::error::Error;
 use crate::request::S3Response;
 use crate::types::{ChecksumAlgorithm, CommonPrefix, Object, Owner, RestoreStatus, StorageClass};

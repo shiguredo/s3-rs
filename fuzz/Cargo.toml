@@ -1,30 +1,32 @@
 [package]
 name = "fuzz"
 version = "0.0.0"
-publish = false
 edition = "2024"
+publish = false
 
 [package.metadata]
 cargo-fuzz = true
 
-[dependencies]
-libfuzzer-sys = "0.4"
-
-[dependencies.shiguredo_s3]
-path = ".."
-
 # XML パースの fuzz ターゲット
 [[bin]]
+bench = false
+doc = false
 name = "fuzz_xml_parse"
 path = "fuzz_targets/fuzz_xml_parse.rs"
 test = false
-doc = false
-bench = false
 
 # IMF-fixdate バリデーションの fuzz ターゲット
 [[bin]]
+bench = false
+doc = false
 name = "fuzz_httpdate"
 path = "fuzz_targets/fuzz_httpdate.rs"
 test = false
-doc = false
-bench = false
+
+[dependencies]
+# libFuzzer ベースの fuzzing ハーネス
+libfuzzer-sys = "0.4"
+
+[dependencies.shiguredo_s3]
+# fuzz 対象の S3 クライアント
+path = ".."

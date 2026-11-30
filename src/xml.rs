@@ -328,12 +328,12 @@ mod tests {
 
     #[test]
     fn test_parse_xml_bool_true() {
-        assert!(parse_xml_bool("true").expect("parse failed"));
+        assert!(parse_xml_bool("true").expect("真偽値のパースに成功すること"));
     }
 
     #[test]
     fn test_parse_xml_bool_false() {
-        assert!(!parse_xml_bool("false").expect("parse failed"));
+        assert!(!parse_xml_bool("false").expect("真偽値のパースに成功すること"));
     }
 
     #[test]

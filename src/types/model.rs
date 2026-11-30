@@ -1,3 +1,7 @@
+//! S3 API の入出力で共有するモデル型を定義するモジュール
+//!
+//! XML リクエストの構築に使う型と、リクエスト・レスポンスの両方に現れる型を含む。
+
 use std::time::SystemTime;
 
 use super::enums::{ExpirationStatus, StorageClass};

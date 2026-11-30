@@ -108,7 +108,7 @@ async fn test_bucket_lifecycle() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     let _output = send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -121,7 +121,7 @@ async fn test_bucket_lifecycle() {
         .head_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット存在確認リクエストの構築に成功すること");
     let _output = send(
         request,
         shiguredo_s3::api::HeadBucketFluentBuilder::parse_response,
@@ -129,7 +129,10 @@ async fn test_bucket_lifecycle() {
     .await;
 
     // ListBuckets で作成したバケットが一覧に含まれていることを確認する
-    let request = client.list_buckets().build_request(now()).unwrap();
+    let request = client
+        .list_buckets()
+        .build_request(now())
+        .expect("バケット一覧取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListBucketsFluentBuilder::parse_response,
@@ -140,7 +143,7 @@ async fn test_bucket_lifecycle() {
             .buckets
             .iter()
             .any(|b| b.name.as_deref() == Some(bucket)),
-        "bucket not found in list"
+        "バケット一覧にバケットが見つからない"
     );
 
     // バケットを削除する
@@ -149,7 +152,7 @@ async fn test_bucket_lifecycle() {
         .delete_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット削除リクエストの構築に成功すること");
     let _output = send(
         request,
         shiguredo_s3::api::DeleteBucketFluentBuilder::parse_response,
@@ -157,7 +160,10 @@ async fn test_bucket_lifecycle() {
     .await;
 
     // 削除後に ListBuckets でバケットが消えていることを確認する
-    let request = client.list_buckets().build_request(now()).unwrap();
+    let request = client
+        .list_buckets()
+        .build_request(now())
+        .expect("バケット一覧取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListBucketsFluentBuilder::parse_response,
@@ -168,7 +174,7 @@ async fn test_bucket_lifecycle() {
             .buckets
             .iter()
             .any(|b| b.name.as_deref() == Some(bucket)),
-        "bucket should not exist after delete"
+        "削除後にバケットが存在しないこと"
     );
 }
 
@@ -193,7 +199,7 @@ async fn test_object_put_get_head_delete() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -209,7 +215,7 @@ async fn test_object_put_get_head_delete() {
         .body(body.to_vec())
         .content_type("text/plain")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let put_output = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -224,7 +230,7 @@ async fn test_object_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let get_output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -241,7 +247,7 @@ async fn test_object_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトメタデータ取得リクエストの構築に成功すること");
     let head_output = send(
         request,
         shiguredo_s3::api::HeadObjectFluentBuilder::parse_response,
@@ -258,7 +264,7 @@ async fn test_object_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト削除リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
@@ -271,7 +277,7 @@ async fn test_object_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 404);
 }
@@ -292,7 +298,7 @@ async fn test_list_objects_v2() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -308,7 +314,7 @@ async fn test_list_objects_v2() {
             .key(&key)
             .body(format!("content-{i}").into_bytes())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -322,13 +328,13 @@ async fn test_list_objects_v2() {
         .bucket(bucket)
         .prefix("dir/")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
     )
     .await;
-    let contents = output.contents.expect("contents should exist");
+    let contents = output.contents.expect("オブジェクト一覧が返ること");
     assert_eq!(contents.len(), 3);
 
     // delimiter="/" で取得すると "dir/" が CommonPrefixes に含まれることを確認する
@@ -338,7 +344,7 @@ async fn test_list_objects_v2() {
         .bucket(bucket)
         .delimiter("/")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
@@ -346,7 +352,7 @@ async fn test_list_objects_v2() {
     .await;
     let prefixes = output
         .common_prefixes
-        .expect("common_prefixes should exist");
+        .expect("共通プレフィックス一覧が返ること");
     assert!(prefixes.iter().any(|p| p.prefix.as_deref() == Some("dir/")));
 }
 
@@ -369,7 +375,7 @@ async fn test_copy_object() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -383,7 +389,7 @@ async fn test_copy_object() {
         .key(src_key)
         .body(body.to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -399,7 +405,7 @@ async fn test_copy_object() {
         .key(dst_key)
         .copy_source(&copy_source)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトコピーリクエストの構築に成功すること");
     let copy_output = send(
         request,
         shiguredo_s3::api::CopyObjectFluentBuilder::parse_response,
@@ -420,7 +426,7 @@ async fn test_copy_object() {
         .bucket(bucket)
         .key(dst_key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let get_output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -446,7 +452,7 @@ async fn test_delete_objects() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -462,7 +468,7 @@ async fn test_delete_objects() {
             .key(key)
             .body(b"data".to_vec())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -490,14 +496,16 @@ async fn test_delete_objects() {
         .bucket(bucket)
         .delete(delete)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一括削除リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::DeleteObjectsFluentBuilder::parse_response,
     )
     .await;
     // 削除されたオブジェクト数が 3 であることを確認する
-    let deleted = output.deleted.expect("deleted should exist");
+    let deleted = output
+        .deleted
+        .expect("削除されたオブジェクト一覧が返ること");
     assert_eq!(deleted.len(), 3);
 
     // 一覧でバケットが空になっていることを確認する
@@ -506,7 +514,7 @@ async fn test_delete_objects() {
         .list_objects_v2()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
@@ -537,7 +545,7 @@ async fn test_multipart_upload() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -551,13 +559,13 @@ async fn test_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
     )
     .await;
-    let upload_id = create_output.upload_id.expect("upload_id should exist");
+    let upload_id = create_output.upload_id.expect("upload_id が返ること");
 
     // 各パートを 5 MB に設定する (S3 の最小パートサイズ)
     // パート 1: 0xAA で埋めたデータ
@@ -575,7 +583,7 @@ async fn test_multipart_upload() {
         .part_number(1)
         .body(part1_data.clone())
         .build_request(now())
-        .unwrap();
+        .expect("パートアップロードリクエストの構築に成功すること");
     let part1_output = send(
         request,
         shiguredo_s3::api::UploadPartFluentBuilder::parse_response,
@@ -591,7 +599,7 @@ async fn test_multipart_upload() {
         .part_number(2)
         .body(part2_data.clone())
         .build_request(now())
-        .unwrap();
+        .expect("パートアップロードリクエストの構築に成功すること");
     let part2_output = send(
         request,
         shiguredo_s3::api::UploadPartFluentBuilder::parse_response,
@@ -628,7 +636,7 @@ async fn test_multipart_upload() {
             ]),
         })
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード完了リクエストの構築に成功すること");
     let complete_output = send(
         request,
         shiguredo_s3::api::CompleteMultipartUploadFluentBuilder::parse_response,
@@ -643,7 +651,7 @@ async fn test_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let get_output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -678,7 +686,7 @@ async fn test_multipart_upload_with_checksum() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -692,13 +700,13 @@ async fn test_multipart_upload_with_checksum() {
         .key(key)
         .checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::Crc32)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
     )
     .await;
-    let upload_id = create_output.upload_id.expect("upload_id should exist");
+    let upload_id = create_output.upload_id.expect("upload_id が返ること");
 
     // 各パートを 5 MB に設定する (S3 の最小パートサイズ)
     let part_size = 5 * 1024 * 1024;
@@ -715,7 +723,7 @@ async fn test_multipart_upload_with_checksum() {
         .body(part1_data)
         .checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::Crc32)
         .build_request(now())
-        .unwrap();
+        .expect("パートアップロードリクエストの構築に成功すること");
     let part1_output = send(
         request,
         shiguredo_s3::api::UploadPartFluentBuilder::parse_response,
@@ -724,7 +732,7 @@ async fn test_multipart_upload_with_checksum() {
     // UploadPart のレスポンスヘッダーに checksum が含まれる
     let part1_crc32 = part1_output
         .checksum_crc32
-        .expect("part1 checksum_crc32 should exist");
+        .expect("パート 1 の checksum_crc32 が返ること");
 
     // パート 2 を checksum アルゴリズム付きでアップロードする
     let request = client
@@ -736,7 +744,7 @@ async fn test_multipart_upload_with_checksum() {
         .body(part2_data)
         .checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::Crc32)
         .build_request(now())
-        .unwrap();
+        .expect("パートアップロードリクエストの構築に成功すること");
     let part2_output = send(
         request,
         shiguredo_s3::api::UploadPartFluentBuilder::parse_response,
@@ -744,7 +752,7 @@ async fn test_multipart_upload_with_checksum() {
     .await;
     let part2_crc32 = part2_output
         .checksum_crc32
-        .expect("part2 checksum_crc32 should exist");
+        .expect("パート 2 の checksum_crc32 が返ること");
 
     // 各パートの checksum を渡してアップロードを完了する
     let request = client
@@ -775,7 +783,7 @@ async fn test_multipart_upload_with_checksum() {
             ]),
         })
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード完了リクエストの構築に成功すること");
     let complete_output = send(
         request,
         shiguredo_s3::api::CompleteMultipartUploadFluentBuilder::parse_response,
@@ -787,7 +795,7 @@ async fn test_multipart_upload_with_checksum() {
     // checksum 付き MPU の完了レスポンスに checksum が含まれることを検証する
     assert!(
         complete_output.checksum_crc32.is_some(),
-        "checksum_crc32 should be present in CompleteMultipartUpload response XML"
+        "CompleteMultipartUpload のレスポンス XML に checksum_crc32 が含まれること"
     );
 }
 
@@ -812,7 +820,7 @@ async fn test_abort_multipart_upload() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -825,13 +833,13 @@ async fn test_abort_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
     )
     .await;
-    let upload_id = create_output.upload_id.expect("upload_id should exist");
+    let upload_id = create_output.upload_id.expect("upload_id が返ること");
 
     // アップロードを中断する (パートのアップロードなしで中断)
     let request = client
@@ -840,7 +848,7 @@ async fn test_abort_multipart_upload() {
         .key(key)
         .upload_id(&upload_id)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード中断リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::AbortMultipartUploadFluentBuilder::parse_response,
@@ -853,7 +861,7 @@ async fn test_abort_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 404);
 }
@@ -875,7 +883,7 @@ async fn test_list_parts() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -888,13 +896,13 @@ async fn test_list_parts() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
     )
     .await;
-    let upload_id = create_output.upload_id.expect("upload_id should exist");
+    let upload_id = create_output.upload_id.expect("upload_id が返ること");
 
     // 2 つのパート (各 5 MB) をアップロードする
     let part_size = 5 * 1024 * 1024;
@@ -909,7 +917,7 @@ async fn test_list_parts() {
             .part_number(part_number)
             .body(data)
             .build_request(now())
-            .unwrap();
+            .expect("パートアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::UploadPartFluentBuilder::parse_response,
@@ -924,11 +932,11 @@ async fn test_list_parts() {
         .key(key)
         .upload_id(&upload_id)
         .build_request(now())
-        .unwrap();
+        .expect("パート一覧取得リクエストの構築に成功すること");
     let output = send(request, ListPartsFluentBuilder::parse_response).await;
     // レスポンスの upload_id が一致することを確認する
     assert_eq!(output.upload_id.as_deref(), Some(upload_id.as_str()));
-    let parts = output.parts.expect("parts should exist");
+    let parts = output.parts.expect("パート一覧が返ること");
     // アップロードした 2 パートが返ることを確認する
     assert_eq!(parts.len(), 2);
     // パート番号が昇順で返ることを確認する
@@ -946,7 +954,7 @@ async fn test_list_parts() {
         .key(key)
         .upload_id(&upload_id)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード中断リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::AbortMultipartUploadFluentBuilder::parse_response,
@@ -971,7 +979,7 @@ async fn test_list_multipart_uploads() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -987,13 +995,13 @@ async fn test_list_multipart_uploads() {
             .bucket(bucket)
             .key(*key)
             .build_request(now())
-            .unwrap();
+            .expect("マルチパートアップロード開始リクエストの構築に成功すること");
         let output = send(
             request,
             shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
         )
         .await;
-        upload_ids.push(output.upload_id.expect("upload_id should exist"));
+        upload_ids.push(output.upload_id.expect("upload_id が返ること"));
     }
 
     // ListMultipartUploads で進行中の一覧を取得して 2 件であることを確認する
@@ -1001,9 +1009,11 @@ async fn test_list_multipart_uploads() {
         .list_multipart_uploads()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("進行中マルチパートアップロード一覧取得リクエストの構築に成功すること");
     let output = send(request, ListMultipartUploadsFluentBuilder::parse_response).await;
-    let uploads = output.uploads.expect("uploads should exist");
+    let uploads = output
+        .uploads
+        .expect("進行中マルチパートアップロード一覧が返ること");
     assert_eq!(uploads.len(), 2);
     assert!(uploads.iter().all(|u| u.upload_id.is_some()));
     assert!(uploads.iter().all(|u| u.key.is_some()));
@@ -1016,7 +1026,7 @@ async fn test_list_multipart_uploads() {
             .key(*key)
             .upload_id(upload_id)
             .build_request(now())
-            .unwrap();
+            .expect("マルチパートアップロード中断リクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::AbortMultipartUploadFluentBuilder::parse_response,
@@ -1029,7 +1039,7 @@ async fn test_list_multipart_uploads() {
         .list_multipart_uploads()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("進行中マルチパートアップロード一覧取得リクエストの構築に成功すること");
     let output = send(request, ListMultipartUploadsFluentBuilder::parse_response).await;
     assert!(output.uploads.is_none());
 }
@@ -1055,7 +1065,7 @@ async fn test_bucket_versioning() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1067,7 +1077,7 @@ async fn test_bucket_versioning() {
         .get_bucket_versioning()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング取得リクエストの構築に成功すること");
     let output = send(request, GetBucketVersioningFluentBuilder::parse_response).await;
     assert!(output.status.is_none());
 
@@ -1077,7 +1087,7 @@ async fn test_bucket_versioning() {
         .bucket(bucket)
         .status("Enabled")
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング設定リクエストの構築に成功すること");
     send(request, PutBucketVersioningFluentBuilder::parse_response).await;
 
     // Status が "Enabled" になっていることを確認する
@@ -1085,7 +1095,7 @@ async fn test_bucket_versioning() {
         .get_bucket_versioning()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング取得リクエストの構築に成功すること");
     let output = send(request, GetBucketVersioningFluentBuilder::parse_response).await;
     assert_eq!(output.status.as_deref(), Some("Enabled"));
 
@@ -1095,7 +1105,7 @@ async fn test_bucket_versioning() {
         .bucket(bucket)
         .status("Suspended")
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング設定リクエストの構築に成功すること");
     send(request, PutBucketVersioningFluentBuilder::parse_response).await;
 
     // Status が "Suspended" になっていることを確認する
@@ -1103,7 +1113,7 @@ async fn test_bucket_versioning() {
         .get_bucket_versioning()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング取得リクエストの構築に成功すること");
     let output = send(request, GetBucketVersioningFluentBuilder::parse_response).await;
     assert_eq!(output.status.as_deref(), Some("Suspended"));
 }
@@ -1120,7 +1130,7 @@ async fn test_object_tagging() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1134,7 +1144,7 @@ async fn test_object_tagging() {
         .key("test.txt")
         .body(b"hello".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -1147,7 +1157,7 @@ async fn test_object_tagging() {
         .bucket(bucket)
         .key("test.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトタグ取得リクエストの構築に成功すること");
     let output = send(request, GetObjectTaggingFluentBuilder::parse_response).await;
     assert!(output.tag_set.is_empty());
 
@@ -1169,7 +1179,7 @@ async fn test_object_tagging() {
                 .build(),
         )
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトタグ設定リクエストの構築に成功すること");
     send(request, PutObjectTaggingFluentBuilder::parse_response).await;
 
     // タグを取得して設定した内容が含まれることを確認する
@@ -1178,7 +1188,7 @@ async fn test_object_tagging() {
         .bucket(bucket)
         .key("test.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトタグ取得リクエストの構築に成功すること");
     let output = send(request, GetObjectTaggingFluentBuilder::parse_response).await;
     assert_eq!(output.tag_set.len(), 2);
     assert!(
@@ -1200,7 +1210,7 @@ async fn test_object_tagging() {
         .bucket(bucket)
         .key("test.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトタグ削除リクエストの構築に成功すること");
     send(request, DeleteObjectTaggingFluentBuilder::parse_response).await;
 
     // 削除後は空のタグセットが返ることを確認する
@@ -1209,7 +1219,7 @@ async fn test_object_tagging() {
         .bucket(bucket)
         .key("test.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトタグ取得リクエストの構築に成功すること");
     let output = send(request, GetObjectTaggingFluentBuilder::parse_response).await;
     assert!(output.tag_set.is_empty());
 }
@@ -1232,7 +1242,7 @@ async fn test_bucket_lifecycle_configuration() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     let _output = send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1262,7 +1272,7 @@ async fn test_bucket_lifecycle_configuration() {
         .bucket(bucket)
         .rule(rule)
         .build_request(now())
-        .unwrap();
+        .expect("バケットライフサイクル設定リクエストの構築に成功すること");
     let _output = send(
         request,
         shiguredo_s3::api::PutBucketLifecycleConfigurationFluentBuilder::parse_response,
@@ -1274,7 +1284,7 @@ async fn test_bucket_lifecycle_configuration() {
         .get_bucket_lifecycle_configuration()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケットライフサイクル取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetBucketLifecycleConfigurationFluentBuilder::parse_response,
@@ -1287,14 +1297,21 @@ async fn test_bucket_lifecycle_configuration() {
         output.rules[0].status,
         shiguredo_s3::types::ExpirationStatus::Enabled
     );
-    assert_eq!(output.rules[0].expiration.as_ref().unwrap().days, Some(30));
+    assert_eq!(
+        output.rules[0]
+            .expiration
+            .as_ref()
+            .expect("ライフサイクルルールに有効期限が設定されていること")
+            .days,
+        Some(30)
+    );
 
     // ライフサイクル設定を削除する
     let request = client
         .delete_bucket_lifecycle()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケットライフサイクル削除リクエストの構築に成功すること");
     let _output = send(
         request,
         shiguredo_s3::api::DeleteBucketLifecycleFluentBuilder::parse_response,
@@ -1306,11 +1323,14 @@ async fn test_bucket_lifecycle_configuration() {
         .get_bucket_lifecycle_configuration()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケットライフサイクル取得リクエストの構築に成功すること");
     let response = execute(request).await;
     let result =
         shiguredo_s3::api::GetBucketLifecycleConfigurationFluentBuilder::parse_response(&response);
-    assert!(result.is_err(), "lifecycle should not exist after delete");
+    assert!(
+        result.is_err(),
+        "削除後にライフサイクル設定が存在しないこと"
+    );
 }
 
 /// バケット暗号化設定の Put → Get → Delete のラウンドトリップを検証する
@@ -1325,7 +1345,7 @@ async fn test_bucket_encryption() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1351,7 +1371,7 @@ async fn test_bucket_encryption() {
                 .build(),
         )
         .build_request(now())
-        .unwrap();
+        .expect("バケット暗号化設定リクエストの構築に成功すること");
     send(request, PutBucketEncryptionFluentBuilder::parse_response).await;
 
     // 暗号化設定を取得して AES256 が返ることを確認する
@@ -1359,19 +1379,21 @@ async fn test_bucket_encryption() {
         .get_bucket_encryption()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット暗号化取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetBucketEncryptionFluentBuilder::parse_response,
     )
     .await;
-    let config = output.server_side_encryption_configuration.unwrap();
+    let config = output
+        .server_side_encryption_configuration
+        .expect("暗号化設定が返ること");
     assert_eq!(config.rules.len(), 1);
     let rule = &config.rules[0];
     let by_default = rule
         .apply_server_side_encryption_by_default
         .as_ref()
-        .unwrap();
+        .expect("デフォルトの暗号化方式が設定されていること");
     assert_eq!(by_default.sse_algorithm, "AES256");
     assert!(by_default.kms_master_key_id.is_none());
 
@@ -1380,7 +1402,7 @@ async fn test_bucket_encryption() {
         .delete_bucket_encryption()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット暗号化削除リクエストの構築に成功すること");
     send(request, DeleteBucketEncryptionFluentBuilder::parse_response).await;
 
     // 削除後は暗号化設定が存在しないことを確認する
@@ -1388,20 +1410,20 @@ async fn test_bucket_encryption() {
         .get_bucket_encryption()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット暗号化取得リクエストの構築に成功すること");
     let response = execute(request).await;
     // GetBucketEncryption: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketEncryption.html
     // Error Responses: https://docs.aws.amazon.com/AmazonS3/latest/API/ErrorResponses.html
     // ServerSideEncryptionConfigurationNotFoundError の HTTP status code は 400 Bad Request
     assert_eq!(
         response.status_code, 400,
-        "expected 400 after deleting encryption config, got {}",
+        "暗号化設定の削除後に 400 が返ること (実際の値: {})",
         response.status_code
     );
     let body = String::from_utf8_lossy(&response.body);
     assert!(
         body.contains("ServerSideEncryptionConfigurationNotFoundError"),
-        "unexpected error body: {body}"
+        "想定外のエラーボディ: {body}"
     );
 }
 
@@ -1417,7 +1439,7 @@ async fn test_bucket_cors() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1439,12 +1461,12 @@ async fn test_bucket_cors() {
                         .expose_headers("x-amz-request-id")
                         .max_age_seconds(3600)
                         .build()
-                        .expect("CorsRule build failed"),
+                        .expect("CORS ルールの構築に成功すること"),
                 )
                 .build(),
         )
         .build_request(now())
-        .unwrap();
+        .expect("バケット CORS 設定リクエストの構築に成功すること");
     send(request, PutBucketCorsFluentBuilder::parse_response).await;
 
     // CORS 設定を取得して検証する
@@ -1452,19 +1474,23 @@ async fn test_bucket_cors() {
         .get_bucket_cors()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット CORS 取得リクエストの構築に成功すること");
     let output = send(request, GetBucketCorsFluentBuilder::parse_response).await;
-    let rules = output.cors_rules.unwrap();
+    let rules = output.cors_rules.expect("CORS ルールが返ること");
     assert_eq!(rules.len(), 1);
     let rule = &rules[0];
     assert_eq!(rule.allowed_methods, vec!["GET", "PUT"]);
     assert_eq!(rule.allowed_origins, vec!["https://example.com"]);
     assert_eq!(
-        rule.allowed_headers.as_ref().unwrap(),
+        rule.allowed_headers
+            .as_ref()
+            .expect("allowed_headers が返ること"),
         &vec!["*".to_string()]
     );
     assert_eq!(
-        rule.expose_headers.as_ref().unwrap(),
+        rule.expose_headers
+            .as_ref()
+            .expect("expose_headers が返ること"),
         &vec!["x-amz-request-id".to_string()]
     );
     assert_eq!(rule.max_age_seconds, Some(3600));
@@ -1474,7 +1500,7 @@ async fn test_bucket_cors() {
         .delete_bucket_cors()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット CORS 削除リクエストの構築に成功すること");
     send(request, DeleteBucketCorsFluentBuilder::parse_response).await;
 
     // 削除後は GetBucketCors でエラーが返ることを確認する
@@ -1482,11 +1508,11 @@ async fn test_bucket_cors() {
         .get_bucket_cors()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット CORS 取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(
         response.status_code == 404 || response.status_code == 400,
-        "expected 404 or 400, got {}",
+        "404 または 400 が返ること (実際の値: {})",
         response.status_code
     );
 }
@@ -1506,7 +1532,7 @@ async fn test_list_objects_v1() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1522,7 +1548,7 @@ async fn test_list_objects_v1() {
             .key(&key)
             .body(format!("content-{i}").into_bytes())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -1536,7 +1562,7 @@ async fn test_list_objects_v1() {
         .bucket(bucket)
         .prefix("dir/")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1565,7 +1591,7 @@ async fn test_list_objects_v1() {
         .bucket(bucket)
         .delimiter("/")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1600,7 +1626,7 @@ async fn test_list_objects_v1_pagination() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1616,7 +1642,7 @@ async fn test_list_objects_v1_pagination() {
             .key(&key)
             .body(format!("content-{i}").into_bytes())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -1632,7 +1658,9 @@ async fn test_list_objects_v1_pagination() {
         if let Some(ref m) = marker {
             builder = builder.marker(m.clone());
         }
-        let request = builder.build_request(now()).unwrap();
+        let request = builder
+            .build_request(now())
+            .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
         let output = send(
             request,
             shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1687,7 +1715,7 @@ async fn test_list_objects_v1_next_marker() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1703,7 +1731,7 @@ async fn test_list_objects_v1_next_marker() {
             .key(&key)
             .body(format!("content-{i}").into_bytes())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -1718,7 +1746,7 @@ async fn test_list_objects_v1_next_marker() {
         .delimiter("/")
         .max_keys(1)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
     let first = send(
         request,
         shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1737,7 +1765,7 @@ async fn test_list_objects_v1_next_marker() {
         .max_keys(1)
         .marker(next_marker.clone())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
     let second = send(
         request,
         shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1761,7 +1789,7 @@ async fn test_list_objects_v1_next_marker() {
         .max_keys(1)
         .marker(next_marker)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
     let third = send(
         request,
         shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1788,7 +1816,7 @@ async fn test_list_objects_v1_encoding_type() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1802,7 +1830,7 @@ async fn test_list_objects_v1_encoding_type() {
         .key("日本語.txt")
         .body(b"content".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -1815,7 +1843,7 @@ async fn test_list_objects_v1_encoding_type() {
         .bucket(bucket)
         .encoding_type(shiguredo_s3::types::EncodingType::Url)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v1) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsFluentBuilder::parse_response,
@@ -1858,7 +1886,7 @@ async fn test_presigned_put_get_head_delete() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1872,7 +1900,7 @@ async fn test_presigned_put_get_head_delete() {
         .key(key)
         .content_type("text/plain")
         .presigned(3600, now())
-        .unwrap();
+        .expect("PUT 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "PUT");
     // presigned URL にボディを付けて送信する
     let mut put_presigned = presigned;
@@ -1880,7 +1908,7 @@ async fn test_presigned_put_get_head_delete() {
     let response = execute_presigned(&put_presigned).await;
     assert!(
         response.is_success(),
-        "presigned PutObject failed: {}",
+        "presigned PutObject リクエストが失敗した: {}",
         response.status_code
     );
 
@@ -1890,7 +1918,7 @@ async fn test_presigned_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .presigned(3600, now())
-        .unwrap();
+        .expect("GET 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "GET");
     let response = execute_presigned(&presigned).await;
     assert!(response.is_success());
@@ -1902,7 +1930,7 @@ async fn test_presigned_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .presigned(3600, now())
-        .unwrap();
+        .expect("HEAD 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "HEAD");
     let response = execute_presigned(&presigned).await;
     assert!(response.is_success());
@@ -1914,7 +1942,7 @@ async fn test_presigned_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .presigned(3600, now())
-        .unwrap();
+        .expect("DELETE 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "DELETE");
     let response = execute_presigned(&presigned).await;
     assert!(response.is_success());
@@ -1925,7 +1953,7 @@ async fn test_presigned_put_get_head_delete() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 404);
 }
@@ -1949,7 +1977,7 @@ async fn test_presigned_multipart_upload() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -1963,7 +1991,7 @@ async fn test_presigned_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
@@ -1984,14 +2012,14 @@ async fn test_presigned_multipart_upload() {
         .upload_id(&upload_id)
         .part_number(1)
         .presigned(3600, now())
-        .unwrap();
+        .expect("UploadPart 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "PUT");
     let mut part1_presigned = presigned;
     part1_presigned.body = part1_data.clone();
     let response = execute_presigned(&part1_presigned).await;
     assert!(
         response.is_success(),
-        "presigned UploadPart 1 failed: {}",
+        "presigned UploadPart 1 リクエストが失敗した: {}",
         response.status_code
     );
     let part1_etag = response.get_header("etag").map(String::from);
@@ -2004,13 +2032,13 @@ async fn test_presigned_multipart_upload() {
         .upload_id(&upload_id)
         .part_number(2)
         .presigned(3600, now())
-        .unwrap();
+        .expect("UploadPart 用 Presigned URL の生成に成功すること");
     let mut part2_presigned = presigned;
     part2_presigned.body = part2_data.clone();
     let response = execute_presigned(&part2_presigned).await;
     assert!(
         response.is_success(),
-        "presigned UploadPart 2 failed: {}",
+        "presigned UploadPart 2 リクエストが失敗した: {}",
         response.status_code
     );
     let part2_etag = response.get_header("etag").map(String::from);
@@ -2044,14 +2072,14 @@ async fn test_presigned_multipart_upload() {
             ]),
         })
         .presigned(3600, now())
-        .unwrap();
+        .expect("CompleteMultipartUpload 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "POST");
     // CompleteMultipartUpload の presigned URL はボディに XML を含む
     assert!(!presigned.body.is_empty());
     let response = execute_presigned(&presigned).await;
     assert!(
         response.is_success(),
-        "presigned CompleteMultipartUpload failed: {}",
+        "presigned CompleteMultipartUpload リクエストが失敗した: {}",
         response.status_code
     );
 
@@ -2061,7 +2089,7 @@ async fn test_presigned_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let get_output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -2089,7 +2117,7 @@ async fn test_presigned_expires_validation() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2146,7 +2174,7 @@ async fn test_presigned_abort_multipart_upload() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2159,7 +2187,7 @@ async fn test_presigned_abort_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
@@ -2174,12 +2202,12 @@ async fn test_presigned_abort_multipart_upload() {
         .key(key)
         .upload_id(&upload_id)
         .presigned(3600, now())
-        .unwrap();
+        .expect("AbortMultipartUpload 用 Presigned URL の生成に成功すること");
     assert_eq!(presigned.method, "DELETE");
     let response = execute_presigned(&presigned).await;
     assert!(
         response.is_success(),
-        "presigned AbortMultipartUpload failed: {}",
+        "presigned AbortMultipartUpload リクエストが失敗した: {}",
         response.status_code
     );
 
@@ -2189,7 +2217,7 @@ async fn test_presigned_abort_multipart_upload() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 404);
 }
@@ -2213,7 +2241,7 @@ async fn test_conditional_headers_etag() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2226,7 +2254,7 @@ async fn test_conditional_headers_etag() {
         .key(key)
         .body(b"conditional".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let put_output = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2241,7 +2269,7 @@ async fn test_conditional_headers_etag() {
         .key(key)
         .if_match(&etag)
         .build_request(now())
-        .unwrap();
+        .expect("If-Match 付きオブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
 
@@ -2252,7 +2280,7 @@ async fn test_conditional_headers_etag() {
         .key(key)
         .if_match("\"invalid-etag\"")
         .build_request(now())
-        .unwrap();
+        .expect("If-Match 付きオブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 412);
 
@@ -2263,7 +2291,7 @@ async fn test_conditional_headers_etag() {
         .key(key)
         .if_none_match(&etag)
         .build_request(now())
-        .unwrap();
+        .expect("If-None-Match 付きオブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 304);
 
@@ -2274,7 +2302,7 @@ async fn test_conditional_headers_etag() {
         .key(key)
         .if_none_match("\"different-etag\"")
         .build_request(now())
-        .unwrap();
+        .expect("If-None-Match 付きオブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
 }
@@ -2296,7 +2324,7 @@ async fn test_conditional_headers_date() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2309,7 +2337,7 @@ async fn test_conditional_headers_date() {
         .key(key)
         .body(b"date-conditional".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2325,7 +2353,7 @@ async fn test_conditional_headers_date() {
         .key(key)
         .if_modified_since(old_date)
         .build_request(now())
-        .unwrap();
+        .expect("If-Modified-Since 付きオブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
 
@@ -2338,7 +2366,7 @@ async fn test_conditional_headers_date() {
         .key(key)
         .if_unmodified_since(old_date)
         .build_request(now())
-        .unwrap();
+        .expect("If-Unmodified-Since 付きオブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 412);
 }
@@ -2359,7 +2387,7 @@ async fn test_head_object_conditional_headers() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2372,7 +2400,7 @@ async fn test_head_object_conditional_headers() {
         .key(key)
         .body(b"head-conditional".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let put_output = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2387,7 +2415,7 @@ async fn test_head_object_conditional_headers() {
         .key(key)
         .if_match(&etag)
         .build_request(now())
-        .unwrap();
+        .expect("If-Match 付きオブジェクトメタデータ取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
 
@@ -2398,7 +2426,7 @@ async fn test_head_object_conditional_headers() {
         .key(key)
         .if_none_match(&etag)
         .build_request(now())
-        .unwrap();
+        .expect("If-None-Match 付きオブジェクトメタデータ取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 304);
 }
@@ -2421,7 +2449,7 @@ async fn test_range_request() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2434,7 +2462,7 @@ async fn test_range_request() {
         .key(key)
         .body(body.to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2448,7 +2476,7 @@ async fn test_range_request() {
         .key(key)
         .range("bytes=0-4")
         .build_request(now())
-        .unwrap();
+        .expect("Range 指定オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 206);
     assert_eq!(response.body, b"01234");
@@ -2460,7 +2488,7 @@ async fn test_range_request() {
         .key(key)
         .range("bytes=10-15")
         .build_request(now())
-        .unwrap();
+        .expect("Range 指定オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 206);
     assert_eq!(response.body, b"ABCDEF");
@@ -2482,7 +2510,7 @@ async fn test_custom_metadata() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2498,7 +2526,7 @@ async fn test_custom_metadata() {
         .metadata("author", "test-user")
         .metadata("version", "42")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2511,7 +2539,7 @@ async fn test_custom_metadata() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -2530,7 +2558,7 @@ async fn test_custom_metadata() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトメタデータ取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::HeadObjectFluentBuilder::parse_response,
@@ -2559,7 +2587,7 @@ async fn test_system_metadata() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2576,7 +2604,7 @@ async fn test_system_metadata() {
         .content_disposition("attachment; filename=\"test.json\"")
         .cache_control("max-age=3600")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2589,7 +2617,7 @@ async fn test_system_metadata() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトメタデータ取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
     assert_eq!(
@@ -2620,7 +2648,7 @@ async fn test_copy_object_metadata_replace() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2636,7 +2664,7 @@ async fn test_copy_object_metadata_replace() {
         .content_type("text/plain")
         .metadata("env", "original")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2654,7 +2682,7 @@ async fn test_copy_object_metadata_replace() {
         .content_type("application/octet-stream")
         .metadata("env", "replaced")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトコピーリクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::CopyObjectFluentBuilder::parse_response,
@@ -2674,7 +2702,7 @@ async fn test_copy_object_metadata_replace() {
         .bucket(bucket)
         .key(dst_key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトメタデータ取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::HeadObjectFluentBuilder::parse_response,
@@ -2705,7 +2733,7 @@ async fn test_list_objects_v2_pagination() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2721,7 +2749,7 @@ async fn test_list_objects_v2_pagination() {
             .key(&key)
             .body(format!("data-{i}").into_bytes())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2735,7 +2763,7 @@ async fn test_list_objects_v2_pagination() {
         .bucket(bucket)
         .max_keys(2)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
@@ -2755,7 +2783,7 @@ async fn test_list_objects_v2_pagination() {
         .max_keys(2)
         .continuation_token(&token)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
@@ -2775,7 +2803,7 @@ async fn test_list_objects_v2_pagination() {
         .max_keys(2)
         .continuation_token(&token)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
@@ -2803,7 +2831,7 @@ async fn test_list_objects_v2_start_after() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2818,7 +2846,7 @@ async fn test_list_objects_v2_start_after() {
             .key(key)
             .body(b"data".to_vec())
             .build_request(now())
-            .unwrap();
+            .expect("オブジェクトアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -2832,7 +2860,7 @@ async fn test_list_objects_v2_start_after() {
         .bucket(bucket)
         .start_after("a.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト一覧 (v2) 取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
@@ -2864,7 +2892,7 @@ async fn test_versioned_object_operations() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -2876,7 +2904,7 @@ async fn test_versioned_object_operations() {
         .bucket(bucket)
         .status("Enabled")
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング設定リクエストの構築に成功すること");
     send(request, PutBucketVersioningFluentBuilder::parse_response).await;
 
     // バージョン 1 をアップロードする
@@ -2886,13 +2914,13 @@ async fn test_versioned_object_operations() {
         .key(key)
         .body(b"version-1".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let put1 = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
     )
     .await;
-    let version_id_1 = put1.version_id.expect("version_id should exist");
+    let version_id_1 = put1.version_id.expect("version_id が返ること");
 
     // バージョン 2 をアップロードする (上書き)
     let request = client
@@ -2901,13 +2929,13 @@ async fn test_versioned_object_operations() {
         .key(key)
         .body(b"version-2".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let put2 = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
     )
     .await;
-    let version_id_2 = put2.version_id.expect("version_id should exist");
+    let version_id_2 = put2.version_id.expect("version_id が返ること");
 
     // version_id が異なることを確認する
     assert_ne!(version_id_1, version_id_2);
@@ -2919,7 +2947,7 @@ async fn test_versioned_object_operations() {
         .key(key)
         .version_id(&version_id_1)
         .build_request(now())
-        .unwrap();
+        .expect("version_id 指定オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -2933,7 +2961,7 @@ async fn test_versioned_object_operations() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -2948,7 +2976,7 @@ async fn test_versioned_object_operations() {
         .key(key)
         .version_id(&version_id_1)
         .build_request(now())
-        .unwrap();
+        .expect("version_id 指定オブジェクトメタデータ取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::HeadObjectFluentBuilder::parse_response,
@@ -2963,7 +2991,7 @@ async fn test_versioned_object_operations() {
         .key(key)
         .version_id(&version_id_1)
         .build_request(now())
-        .unwrap();
+        .expect("version_id 指定オブジェクト削除リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
@@ -2977,7 +3005,7 @@ async fn test_versioned_object_operations() {
         .key(key)
         .version_id(&version_id_1)
         .build_request(now())
-        .unwrap();
+        .expect("version_id 指定オブジェクト取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(response.status_code, 404);
 
@@ -2987,7 +3015,7 @@ async fn test_versioned_object_operations() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -3012,7 +3040,7 @@ async fn test_checksum_algorithm() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -3027,7 +3055,7 @@ async fn test_checksum_algorithm() {
         .body(b"crc32c-data".to_vec())
         .checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::Crc32C)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -3043,7 +3071,7 @@ async fn test_checksum_algorithm() {
         .body(b"sha256-data".to_vec())
         .checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::Sha256)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -3057,7 +3085,7 @@ async fn test_checksum_algorithm() {
         .bucket(bucket)
         .key("crc32c.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -3070,7 +3098,7 @@ async fn test_checksum_algorithm() {
         .bucket(bucket)
         .key("sha256.txt")
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -3096,7 +3124,7 @@ async fn test_list_multipart_uploads_filter_params() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -3112,7 +3140,7 @@ async fn test_list_multipart_uploads_filter_params() {
             .bucket(bucket)
             .key(*key)
             .build_request(now())
-            .unwrap();
+            .expect("マルチパートアップロード開始リクエストの構築に成功すること");
         let output = send(
             request,
             shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
@@ -3127,7 +3155,7 @@ async fn test_list_multipart_uploads_filter_params() {
         .bucket(bucket)
         .max_uploads(1)
         .build_request(now())
-        .unwrap();
+        .expect("進行中マルチパートアップロード一覧取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
 
@@ -3136,7 +3164,7 @@ async fn test_list_multipart_uploads_filter_params() {
         .bucket(bucket)
         .prefix("file")
         .build_request(now())
-        .unwrap();
+        .expect("進行中マルチパートアップロード一覧取得リクエストの構築に成功すること");
     let response = execute(request).await;
     assert!(response.is_success());
 
@@ -3148,7 +3176,7 @@ async fn test_list_multipart_uploads_filter_params() {
             .key(*key)
             .upload_id(upload_id)
             .build_request(now())
-            .unwrap();
+            .expect("マルチパートアップロード中断リクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::AbortMultipartUploadFluentBuilder::parse_response,
@@ -3173,7 +3201,7 @@ async fn test_list_parts_pagination() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -3186,7 +3214,7 @@ async fn test_list_parts_pagination() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
@@ -3206,7 +3234,7 @@ async fn test_list_parts_pagination() {
             .part_number(part_number)
             .body(data)
             .build_request(now())
-            .unwrap();
+            .expect("パートアップロードリクエストの構築に成功すること");
         send(
             request,
             shiguredo_s3::api::UploadPartFluentBuilder::parse_response,
@@ -3222,7 +3250,7 @@ async fn test_list_parts_pagination() {
         .upload_id(&upload_id)
         .max_parts(1)
         .build_request(now())
-        .unwrap();
+        .expect("パート一覧取得リクエストの構築に成功すること");
     let output = send(request, ListPartsFluentBuilder::parse_response).await;
     let parts = output.parts.expect("parts が存在すること");
     assert_eq!(parts.len(), 1);
@@ -3236,7 +3264,7 @@ async fn test_list_parts_pagination() {
         .upload_id(&upload_id)
         .part_number_marker(1)
         .build_request(now())
-        .unwrap();
+        .expect("パート一覧取得リクエストの構築に成功すること");
     let output = send(request, ListPartsFluentBuilder::parse_response).await;
     let parts = output.parts.expect("parts が存在すること");
     assert_eq!(parts.len(), 2);
@@ -3250,7 +3278,7 @@ async fn test_list_parts_pagination() {
         .key(key)
         .upload_id(&upload_id)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード中断リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::AbortMultipartUploadFluentBuilder::parse_response,
@@ -3273,7 +3301,7 @@ async fn test_put_object_storage_class() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -3288,7 +3316,7 @@ async fn test_put_object_storage_class() {
         .body(b"standard class data".to_vec())
         .storage_class(shiguredo_s3::StorageClass::Standard)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -3302,7 +3330,7 @@ async fn test_put_object_storage_class() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -3316,7 +3344,7 @@ async fn test_put_object_storage_class() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトメタデータ取得リクエストの構築に成功すること");
     let head_output = send(
         request,
         shiguredo_s3::api::HeadObjectFluentBuilder::parse_response,
@@ -3327,7 +3355,7 @@ async fn test_put_object_storage_class() {
             head_output.storage_class.as_ref().map(|sc| sc.as_str()),
             None | Some("STANDARD")
         ),
-        "unexpected storage_class: {:?}",
+        "想定外の storage_class: {:?}",
         head_output.storage_class
     );
 }
@@ -3351,7 +3379,7 @@ async fn test_upload_part_copy() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -3365,7 +3393,7 @@ async fn test_upload_part_copy() {
         .key(src_key)
         .body(body.to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -3378,7 +3406,7 @@ async fn test_upload_part_copy() {
         .bucket(bucket)
         .key(dst_key)
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード開始リクエストの構築に成功すること");
     let create_output = send(
         request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
@@ -3395,7 +3423,7 @@ async fn test_upload_part_copy() {
         .part_number(1)
         .copy_source(format!("{bucket}/{src_key}"))
         .build_request(now())
-        .unwrap();
+        .expect("UploadPartCopy リクエストの構築に成功すること");
     let copy_output = send(
         request,
         shiguredo_s3::api::UploadPartCopyFluentBuilder::parse_response,
@@ -3421,7 +3449,7 @@ async fn test_upload_part_copy() {
             }]),
         })
         .build_request(now())
-        .unwrap();
+        .expect("マルチパートアップロード完了リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CompleteMultipartUploadFluentBuilder::parse_response,
@@ -3434,7 +3462,7 @@ async fn test_upload_part_copy() {
         .bucket(bucket)
         .key(dst_key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
@@ -3460,7 +3488,7 @@ async fn test_list_object_versions() {
         .create_bucket()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("バケット作成リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
@@ -3473,7 +3501,7 @@ async fn test_list_object_versions() {
         .bucket(bucket)
         .status("Enabled")
         .build_request(now())
-        .unwrap();
+        .expect("バケットバージョニング設定リクエストの構築に成功すること");
     send(request, PutBucketVersioningFluentBuilder::parse_response).await;
 
     // 2 つのバージョンを作成する
@@ -3483,7 +3511,7 @@ async fn test_list_object_versions() {
         .key(key)
         .body(b"v1".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -3496,7 +3524,7 @@ async fn test_list_object_versions() {
         .key(key)
         .body(b"v2".to_vec())
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトアップロードリクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
@@ -3509,7 +3537,7 @@ async fn test_list_object_versions() {
         .bucket(bucket)
         .key(key)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクト削除リクエストの構築に成功すること");
     send(
         request,
         shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
@@ -3521,7 +3549,7 @@ async fn test_list_object_versions() {
         .list_object_versions()
         .bucket(bucket)
         .build_request(now())
-        .unwrap();
+        .expect("オブジェクトバージョン一覧取得リクエストの構築に成功すること");
     let output = send(
         request,
         shiguredo_s3::api::ListObjectVersionsFluentBuilder::parse_response,

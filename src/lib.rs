@@ -1,6 +1,9 @@
-// rust-crypto と aws_lc_rs の両方が無効の場合はコンパイルエラー
-#[cfg(not(any(feature = "rust-crypto", feature = "aws_lc_rs")))]
-compile_error!("either feature \"rust-crypto\" or \"aws_lc_rs\" must be enabled");
+//! Amazon S3 互換オブジェクトストレージ向けの Sans I/O クライアントライブラリ
+//!
+//! aws-sdk-rust スタイルの Fluent Builder API でリクエストを構築し、
+//! レスポンスをパースする。ソケット I/O は利用者が行う。
+//!
+//! 署名計算とチェックサム計算には aws-lc-rs を使用する。
 
 pub mod api;
 mod checksum;
@@ -23,25 +26,3 @@ pub use types::{
     ObjectIdentifier, Owner, RestoreStatus, ServerSideEncryption, ServerSideEncryptionByDefault,
     ServerSideEncryptionRule, StorageClass, TaggingDirective, validate_imf_fixdate,
 };
-
-/// `unix_timestamp_from_civil` → `civil_from_unix_timestamp` のラウンドトリップ (PBT 用)
-#[doc(hidden)]
-pub fn datetime_round_trip(
-    year: i32,
-    month: u32,
-    day: u32,
-    hour: u32,
-    minute: u32,
-    second: u32,
-) -> Result<(i32, u32, u32, u32, u32, u32), Error> {
-    let secs = crate::datetime::unix_timestamp_from_civil(year, month, day, hour, minute, second)?;
-    let civil = crate::datetime::civil_from_unix_timestamp(secs)?;
-    Ok((
-        civil.year,
-        civil.month,
-        civil.day,
-        civil.hour,
-        civil.minute,
-        civil.second,
-    ))
-}

@@ -1,3 +1,7 @@
+//! S3 API オペレーションごとの Fluent Builder をまとめるモジュール
+//!
+//! 各 API のリクエスト構築とレスポンス解析を実装する。
+
 mod abort_multipart_upload;
 mod complete_multipart_upload;
 mod copy_object;
@@ -388,7 +392,7 @@ mod sans_io_tests {
                 "test",
             ))
             .build()
-            .expect("Config::build");
+            .expect("テスト用の設定の構築に成功すること");
         Client::from_conf(config)
     }
 
@@ -405,13 +409,13 @@ mod sans_io_tests {
             .bucket("examplebucket")
             .key("test.txt")
             .build_request(now)
-            .expect("build_request");
+            .expect("リクエストの構築に成功すること");
         let b = client
             .get_object()
             .bucket("examplebucket")
             .key("test.txt")
             .build_request(now)
-            .expect("build_request");
+            .expect("リクエストの構築に成功すること");
 
         // ヘッダーは順序付き Vec なので等値性が成り立つ
         assert_eq!(a.method, b.method);
@@ -429,13 +433,13 @@ mod sans_io_tests {
             .bucket("examplebucket")
             .key("test.txt")
             .build_request(UNIX_EPOCH + Duration::from_secs(1234567890))
-            .expect("build_request");
+            .expect("リクエストの構築に成功すること");
         let b = client
             .get_object()
             .bucket("examplebucket")
             .key("test.txt")
             .build_request(UNIX_EPOCH + Duration::from_secs(1234567891))
-            .expect("build_request");
+            .expect("リクエストの構築に成功すること");
 
         // x-amz-date は秒精度で異なるためヘッダー全体も異なる
         assert_ne!(a.headers, b.headers);
@@ -452,13 +456,13 @@ mod sans_io_tests {
             .bucket("examplebucket")
             .key("test.txt")
             .presigned(3600, now)
-            .expect("presigned");
+            .expect("presigned URL の生成に成功すること");
         let b = client
             .get_object()
             .bucket("examplebucket")
             .key("test.txt")
             .presigned(3600, now)
-            .expect("presigned");
+            .expect("presigned URL の生成に成功すること");
 
         assert_eq!(a.url, b.url);
         assert_eq!(a.headers, b.headers);
@@ -493,7 +497,7 @@ mod sans_io_tests {
             .sse_customer_algorithm("AES256")
             .sse_customer_key("MDEyMzQ1Njc4OWFiY2RlZg==")
             .build_request(fixed_now())
-            .expect("build_request");
+            .expect("リクエストの構築に成功すること");
 
         assert!(request.headers.iter().any(|(k, v)| {
             k == "x-amz-server-side-encryption-customer-algorithm" && v == "AES256"
@@ -524,7 +528,7 @@ mod sans_io_tests {
             .copy_source_sse_customer_algorithm("AES256")
             .copy_source_sse_customer_key("MDEyMzQ1Njc4OWFiY2RlZg==")
             .build_request(fixed_now())
-            .expect("build_request");
+            .expect("リクエストの構築に成功すること");
 
         // コピー先 (標準) SSE-C ヘッダー
         assert!(request.headers.iter().any(|(k, v)| {
@@ -571,7 +575,7 @@ mod sans_io_tests {
             .sse_customer_algorithm("AES256")
             .sse_customer_key("MDEyMzQ1Njc4OWFiY2RlZg==")
             .presigned(3600, fixed_now())
-            .expect("presigned");
+            .expect("presigned URL の生成に成功すること");
 
         // URL の X-Amz-SignedHeaders に SSE-C ヘッダーが含まれること
         let signed_headers = presigned
