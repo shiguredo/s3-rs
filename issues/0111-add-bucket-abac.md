@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-abac
 - Polished: 2026-08-02
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -19,8 +20,8 @@ src/api/ に ABAC 用の operation、AbacStatus のモデル、XML リクエス�
 
 - GetBucketAbac と PutBucketAbac の builder を追加する。リクエスト URI は `GET /?abac` と `PUT /?abac`
 - 型の構成（aws-sdk-rust 互換）:
-  - `AbacStatusValue` enum: `Enabled` / `Disabled` / `Unknown(String)` の 3 variant。`#[non_exhaustive]`、`as_str()` / `From<&str>` / `Display` を実装（`src/types.rs` の enum 方針に準拠）
-  - `AbacStatus` 構造体: `status: AbacStatusValue` の 1 フィールド
+  - `BucketAbacStatus` enum: `Enabled` / `Disabled` / `Unknown(String)` の 3 variant。`as_str()` / `From<&str>` / `Display` を実装（`src/types/enums.rs` の enum 方針に準拠）
+  - `AbacStatus` 構造体: `status: Option<BucketAbacStatus>` の 1 フィールド
   - `GetBucketAbacOutput`: `abac_status: Option<AbacStatus>`
   - `PutBucketAbacFluentBuilder`: `abac_status` 必須（未指定時は `Error::InvalidInput`）
 - PutBucketAbac の Content-MD5 と x-amz-sdk-checksum-algorithm を既存の XML API（`put_bucket_encryption.rs` 等）と同じ方針で処理する
@@ -32,11 +33,15 @@ src/api/ に ABAC 用の operation、AbacStatus のモデル、XML リクエス�
 
 - `src/api/get_bucket_abac.rs` (新規作成)
 - `src/api/put_bucket_abac.rs` (新規作成)
-- `src/api/mod.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
-- `src/types.rs` (`AbacStatusValue`, `AbacStatus`, `GetBucketAbacOutput` 追加)
+- `src/api.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
+- `src/types/enums.rs` (`BucketAbacStatus` 追加)
+- `src/types/model.rs` (`AbacStatus` 追加)
+- `src/types/output.rs` (`GetBucketAbacOutput` 追加)
+- `src/types.rs` (`BucketAbacStatus` / `AbacStatus` / `GetBucketAbacOutput` の `pub use` 追加)
 - `src/client.rs` (`get_bucket_abac()` / `put_bucket_abac()` メソッド追加)
 - `src/lib.rs` (新しい型の公開)
-- `tests/test_bucket_abac.rs` (新規作成)
+- `tests/test_bucket_abac.rs` (新規作成、XML 単体テスト)
+- `tests/rustfs.rs` / `tests/kikyo.rs` (統合テスト追加)
 
 ## 完了条件
 
@@ -45,7 +50,6 @@ src/api/ に ABAC 用の operation、AbacStatus のモデル、XML リクエス�
 - 実際の S3 互換サーバー（RustFS / kikyo-local）を `shiguredo_container` で起動した統合テストで検証する。`?abac` サブリソースに未対応のサーバーがある場合は、そのサーバー名と未対応の根拠を issue に追記した上で、対応しているサーバーでのみ統合テストを行う
 - 既存のテストが全て通過すること
 - `cargo clippy --workspace --all-targets -- -D warnings` が通過すること
-- CHANGES.md の `## develop` に `[ADD]` エントリを追加すること
 
 ## AWS S3 API Reference
 
