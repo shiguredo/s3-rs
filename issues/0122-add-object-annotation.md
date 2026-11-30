@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-object-annotation
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -13,7 +14,7 @@ GetObjectAnnotation、PutObjectAnnotation、DeleteObjectAnnotation、ListObjectA
 
 ## 現状
 
-src/api/ に object annotation 用の operation、入力・出力型、annotation の XML / header 処理が存在しない。
+src/api/ に object annotation 用の operation がなく、src/types/ に出力型・enum も存在しない。annotation の XML / header 処理も未実装である。
 
 ## 設計方針
 
@@ -31,16 +32,16 @@ src/api/ に object annotation 用の operation、入力・出力型、annotatio
 
 - GetObjectAnnotation: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObjectAnnotation.html
 
-> GetObjectAnnotation
+> Retrieves an annotation from an Amazon S3 object.
 
 - PutObjectAnnotation: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObjectAnnotation.html
 
-> PutObjectAnnotation
+> Attaches an annotation to an Amazon S3 object.
 
 - DeleteObjectAnnotation: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObjectAnnotation.html
 
-> DeleteObjectAnnotation
+> Deletes a specific annotation from an Amazon S3 object.
 
 - ListObjectAnnotations: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectAnnotations.html
 
-> ListObjectAnnotations
+> Lists the annotations attached to an Amazon S3 object.
