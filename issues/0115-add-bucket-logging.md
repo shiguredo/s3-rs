@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-logging
 - Polished: 2026-08-06
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -29,7 +30,7 @@ src/api/ に logging サブリソース用の operation と BucketLoggingStatus�
   - `SimplePrefix` 構造体: フィールドなし。XML では空要素 `<SimplePrefix/>` として生成・パースする
   - `GetBucketLoggingOutput`: `logging_enabled: Option<LoggingEnabled>`
   - `PutBucketLoggingOutput`: フィールドなし（空構造体）
-  - 全 enum に `#[non_exhaustive]`、`as_str()` / `From<&str>` / `Display` を実装（`src/types.rs` の enum 方針に準拠）
+  - 全 enum に `as_str()` / `From<&str>` / `Display` を実装（`src/types/enums.rs` の enum 方針に準拠）
 - `Grantee` 構造体と `Type` enum、および `src/xml.rs` の `xsi:type` 属性サポートは issue 0113 が導入するため、本 issue では再利用する（XML の `<Grantee xmlns:xsi="..." xsi:type="CanonicalUser">` 形式）
 - 新規モデル型（`BucketLoggingStatus` / `LoggingEnabled` / `TargetGrant` / `TargetObjectKeyFormat` 等）は既存の `ServerSideEncryptionConfiguration` と同じ builder パターンで構築する。`LoggingEnabledBuilder::build()` は `target_bucket` / `target_prefix` 未指定時に `Error::InvalidInput` を返す（aws-sdk-rust の `LoggingEnabled` は両フィールドが必須）。`TargetObjectKeyFormatBuilder::build()` は `simple_prefix` と `partitioned_prefix` の同時指定を `Error::InvalidInput` で弾く（AWS 仕様が排他を要求している。既存の PutBucketWebsite の排他検証と同じ方針）
 - `PutBucketLoggingFluentBuilder::build_request()` は `bucket_logging_status` 未指定時に `Error::InvalidInput` を返す。空の `BucketLoggingStatus`（無効化）は有効な入力だが、`bucket_logging_status` 自体の未指定は不正（既存の PutBucketEncryption の空入力検証と同じ方針。aws-sdk-rust の `bucket_logging_status` も必須フィールド）
@@ -45,10 +46,13 @@ src/api/ に logging サブリソース用の operation と BucketLoggingStatus�
 
 - `src/api/get_bucket_logging.rs` (新規作成)
 - `src/api/put_bucket_logging.rs` (新規作成)
-- `src/api/mod.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
-- `src/types.rs` (`BucketLoggingStatus`, `LoggingEnabled`, `TargetGrant`, `BucketLogsPermission`, `TargetObjectKeyFormat`, `PartitionedPrefix`, `PartitionDateSource`, `SimplePrefix`, `GetBucketLoggingOutput`, `PutBucketLoggingOutput` 追加)
+- `src/api.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
+- `src/types/enums.rs` (`BucketLogsPermission`, `PartitionDateSource` 追加)
+- `src/types/model.rs` (`BucketLoggingStatus`, `LoggingEnabled`, `TargetGrant`, `TargetObjectKeyFormat`, `PartitionedPrefix`, `SimplePrefix` 追加)
+- `src/types/output.rs` (`GetBucketLoggingOutput`, `PutBucketLoggingOutput` 追加)
+- `src/types.rs` (追加した型の `pub use` 追加)
 - `src/client.rs` (`get_bucket_logging()` / `put_bucket_logging()` メソッド追加)
-- `src/lib.rs` (新しいモデル型の crate ルート再エクスポート追加。Output 型は既存パターンどおりルート再エクスポートしない)
+- `src/lib.rs` (新しいモデル型の crate ルート再エクスポート追加。`GetBucketLoggingOutput` / `PutBucketLoggingOutput` はルート再エクスポートしない)
 - `tests/test_bucket_logging.rs` (新規作成)
 - `tests/rustfs.rs` / `tests/kikyo.rs` (統合テストを追加。`?logging` サブリソースに未対応のサーバーは完了条件のとおり統合テスト対象外)
 
@@ -59,7 +63,6 @@ src/api/ に logging サブリソース用の operation と BucketLoggingStatus�
 - 実際の S3 互換サーバー（RustFS / kikyo-local）を `shiguredo_container` で起動した統合テストで検証する。`?logging` サブリソースに未対応のサーバーがある場合は、そのサーバー名と未対応の根拠を issue に追記した上で、対応しているサーバーでのみ統合テストを行う
 - 既存のテストが全て通過すること
 - `cargo clippy --workspace --all-targets -- -D warnings` が通過すること
-- CHANGES.md の `## develop` に `[ADD]` エントリを追加すること
 
 ## AWS S3 API Reference
 
