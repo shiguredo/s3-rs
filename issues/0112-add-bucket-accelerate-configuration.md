@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-accelerate-configuration
 - Polished: 2026-08-02
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -19,7 +20,7 @@ src/api/ に accelerate サブリソース用の operation と AccelerateConfigu
 
 - GetBucketAccelerateConfiguration と PutBucketAccelerateConfiguration の builder を追加する。リクエスト URI は `GET /?accelerate` と `PUT /?accelerate`
 - 型の構成（aws-sdk-rust 互換）:
-  - `BucketAccelerateStatus` enum: `Enabled` / `Suspended` / `Unknown(String)` の 3 variant。`#[non_exhaustive]`、`as_str()` / `From<&str>` / `Display` を実装（`src/types.rs` の enum 方針に準拠）
+  - `BucketAccelerateStatus` enum: `Enabled` / `Suspended` / `Unknown(String)` の 3 variant。`as_str()` / `From<&str>` / `Display` を実装（`src/types/enums.rs` の enum 方針に準拠）
   - `AccelerateConfiguration` 構造体: `status: Option<BucketAccelerateStatus>` の 1 フィールド
   - `GetBucketAccelerateConfigurationOutput`: `status: Option<BucketAccelerateStatus>`
   - `PutBucketAccelerateConfigurationFluentBuilder`: `accelerate_configuration` 必須（未指定時は `Error::InvalidInput`）
@@ -33,11 +34,15 @@ src/api/ に accelerate サブリソース用の operation と AccelerateConfigu
 
 - `src/api/get_bucket_accelerate_configuration.rs` (新規作成)
 - `src/api/put_bucket_accelerate_configuration.rs` (新規作成)
-- `src/api/mod.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
-- `src/types.rs` (`BucketAccelerateStatus`, `AccelerateConfiguration`, `GetBucketAccelerateConfigurationOutput` 追加)
+- `src/api.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
+- `src/types/enums.rs` (`BucketAccelerateStatus` 追加)
+- `src/types/model.rs` (`AccelerateConfiguration` 追加)
+- `src/types/output.rs` (`GetBucketAccelerateConfigurationOutput` 追加)
+- `src/types.rs` (`BucketAccelerateStatus` / `AccelerateConfiguration` / `GetBucketAccelerateConfigurationOutput` の `pub use` 追加)
 - `src/client.rs` (`get_bucket_accelerate_configuration()` / `put_bucket_accelerate_configuration()` メソッド追加)
 - `src/lib.rs` (新しい型の公開)
-- `tests/test_bucket_accelerate_configuration.rs` (新規作成)
+- `tests/test_bucket_accelerate_configuration.rs` (新規作成、XML 単体テスト)
+- `tests/rustfs.rs` / `tests/kikyo.rs` (統合テスト追加)
 
 ## 完了条件
 
@@ -46,7 +51,6 @@ src/api/ に accelerate サブリソース用の operation と AccelerateConfigu
 - 実際の S3 互換サーバー（RustFS / kikyo-local）を `shiguredo_container` で起動した統合テストで検証する。`?accelerate` サブリソースに未対応のサーバーがある場合は、そのサーバー名と未対応の根拠を issue に追記した上で、対応しているサーバーでのみ統合テストを行う
 - 既存のテストが全て通過すること
 - `cargo clippy --workspace --all-targets -- -D warnings` が通過すること
-- CHANGES.md の `## develop` に `[ADD]` エントリを追加すること
 
 ## AWS S3 API Reference
 
