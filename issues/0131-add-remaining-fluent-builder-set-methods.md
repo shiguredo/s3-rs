@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-remaining-fluent-builder-set-methods
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -13,7 +14,7 @@ aws-sdk-rust の Fluent Builder が提供する Option 直接指定用の set_* 
 
 ## 現状
 
-過去の Fluent Builder 対応後も、共通 56 operation の比較で 265 項目中 167 項目に set_* が不足している。特に単純な bucket operation、multipart operation、設定 operation に不足が多い。
+過去の Fluent Builder 対応後も、共通 57 operation の比較で 271 項目中 172 項目に set_* が不足している（ListObjects v1 追加前の 56 operation では 265 項目中 167 項目）。特に単純な bucket operation、multipart operation、設定 operation に不足が多い。
 
 ## 設計方針
 
@@ -33,7 +34,7 @@ aws-sdk-rust の Fluent Builder が提供する Option 直接指定用の set_* 
 
 - PutObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html
 
-> The PutObject action adds an object to a bucket.
+> Adds an object to a bucket.
 
 - GetObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html
 
@@ -41,4 +42,4 @@ aws-sdk-rust の Fluent Builder が提供する Option 直接指定用の set_* 
 
 - ListObjectsV2: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html
 
-> Returns some or all (up to 1,000) of the objects in a bucket.
+> Returns some or all (up to 1,000) of the objects in a bucket with each request.
