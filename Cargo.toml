@@ -4,7 +4,7 @@ members = ["examples/s3cli", "pbt", "s3", "s3-crc", "tokio-s3"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "2026.1.0-canary.7"
+version = "2026.1.0-canary.8"
 edition = "2024"
 rust-version = "1.95"
 homepage = "https://github.com/shiguredo/s3-rs"
@@ -13,6 +13,6 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 # このリポジトリ内のクレート
-shiguredo_s3 = { path = "s3", version = "2026.1.0-canary.7" }
-shiguredo_s3_crc = { path = "s3-crc", version = "2026.1.0-canary.7" }
-shiguredo_tokio_s3 = { path = "tokio-s3", version = "2026.1.0-canary.7" }
+shiguredo_s3 = { path = "s3", version = "2026.1.0-canary.8" }
+shiguredo_s3_crc = { path = "s3-crc", version = "2026.1.0-canary.8" }
+shiguredo_tokio_s3 = { path = "tokio-s3", version = "2026.1.0-canary.8" }
