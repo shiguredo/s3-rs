@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-acl-apis
 - Polished: 2026-08-03
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -23,13 +24,13 @@ CreateBucket / PutObject / CopyObject / CreateMultipartUpload に canned ACL（`
   - `Permission` enum: `FullControl` / `Read` / `ReadAcp` / `Write` / `WriteAcp` / `Unknown(String)` の 6 variant
   - `Grantee` 構造体: `display_name` / `email_address` / `id` / `uri` は `Option<String>`、`r#type: Type`（aws-sdk-rust と同じく必須）
   - `Grant` 構造体: `grantee: Option<Grantee>` / `permission: Option<Permission>`
-  - `AccessControlPolicy` 構造体: `owner: Option<Owner>`（`src/types.rs` の既存 `Owner` 型を再利用する）/ `grants: Option<Vec<Grant>>`
+  - `AccessControlPolicy` 構造体: `owner: Option<Owner>`（`src/types/output.rs` の既存 `Owner` 型を再利用する）/ `grants: Option<Vec<Grant>>`
   - `BucketCannedAcl` enum: `AuthenticatedRead` / `Private` / `PublicRead` / `PublicReadWrite` / `Unknown(String)` の 5 variant（PutBucketAcl の `acl` 用。aws-sdk-rust と同じ 4 値 + Unknown）
   - `GetBucketAclOutput`: `owner: Option<Owner>` / `grants: Option<Vec<Grant>>`
   - `PutBucketAclOutput`: フィールドなし（空構造体）
   - `GetObjectAclOutput`: `owner: Option<Owner>` / `grants: Option<Vec<Grant>>` / `request_charged: Option<String>`
   - `PutObjectAclOutput`: `request_charged: Option<String>`
-  - 全 enum に `#[non_exhaustive]`、`as_str()` / `From<&str>` / `Display` を実装（`src/types.rs` の enum 方針に準拠）
+  - 全 enum に `as_str()` / `From<&str>` / `Display` を実装（`src/types/enums.rs` の enum 方針に準拠）
 - `Grantee` / `Grant` / `AccessControlPolicy` は既存の `CorsRuleBuilder` / `TaggingBuilder` と同じ builder パターンで構築する。`GranteeBuilder::build()` は `r#type` 未指定時に `Error::InvalidInput` を返す（aws-sdk-rust の GranteeBuilder と同じく `type` は必須）
 - PutObjectAcl の `acl` は既存の `ObjectCannedAcl` を再利用する（aws-sdk-rust は PutObjectAcl に ObjectCannedAcl、PutBucketAcl に BucketCannedAcl を使う）
 - PutBucketAcl / PutObjectAcl の入力は 3 モード（AWS 仕様により三者択一）:
@@ -58,11 +59,14 @@ CreateBucket / PutObject / CopyObject / CreateMultipartUpload に canned ACL（`
 - `src/api/put_bucket_acl.rs` (新規作成)
 - `src/api/get_object_acl.rs` (新規作成)
 - `src/api/put_object_acl.rs` (新規作成)
-- `src/api/mod.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
-- `src/types.rs` (`Type`, `Permission`, `Grantee`, `Grant`, `AccessControlPolicy`, `BucketCannedAcl`, `GetBucketAclOutput`, `PutBucketAclOutput`, `GetObjectAclOutput`, `PutObjectAclOutput` 追加)
+- `src/api.rs` (モジュール宣言 + FluentBuilder の pub use 追加)
+- `src/types/enums.rs` (`Type`, `Permission`, `BucketCannedAcl` 追加)
+- `src/types/model.rs` (`Grantee`, `Grant`, `AccessControlPolicy` 追加)
+- `src/types/output.rs` (`GetBucketAclOutput`, `PutBucketAclOutput`, `GetObjectAclOutput`, `PutObjectAclOutput` 追加)
+- `src/types.rs` (追加した型の `pub use` 追加)
 - `src/xml.rs` (パース・生成の属性サポート追加)
 - `src/client.rs` (`get_bucket_acl()` / `put_bucket_acl()` / `get_object_acl()` / `put_object_acl()` メソッド追加)
-- `src/lib.rs` (新しいモデル型の crate ルート再エクスポート追加。Output 型は既存パターンどおりルート再エクスポートしない)
+- `src/lib.rs` (新しいモデル型の crate ルート再エクスポート追加)
 - `tests/test_acl.rs` (新規作成。4 operation のリクエスト構築・レスポンスパースのテスト)
 - `tests/rustfs.rs` (ACL の統合テストを追加。kikyo-local は ACL 非対応のため `tests/kikyo.rs` には追加しない)
 
@@ -74,7 +78,6 @@ CreateBucket / PutObject / CopyObject / CreateMultipartUpload に canned ACL（`
 - 実際の S3 互換サーバー（RustFS / kikyo-local）を `shiguredo_container` で起動した統合テストで検証する。kikyo-local は ACL 非対応（`tests/kikyo.rs` に明記済み）のため、対応しているサーバーでのみ統合テストを行う。その他のサーバーで `?acl` サブリソースに未対応がある場合は、そのサーバー名と未対応の根拠を issue に追記した上で、対応しているサーバーでのみ統合テストを行う
 - 既存のテストが全て通過すること
 - `cargo clippy --workspace --all-targets -- -D warnings` が通過すること
-- CHANGES.md の `## develop` に `[ADD]` エントリを追加すること
 
 ## AWS S3 API Reference
 
@@ -100,3 +103,4 @@ CreateBucket / PutObject / CopyObject / CreateMultipartUpload に canned ACL（`
 - 0126（operation 固有入力項目）は PutObject / CopyObject / CreateBucket / CreateMultipartUpload の `grant_*` ヘッダーを管理。PutBucketAcl / PutObjectAcl 自身の `grant_*` ヘッダーは本 issue で対応する
 - 0130（S3 model の enum / nested structure 化）の対象一覧に `BucketCannedAcl` が含まれているが、`BucketCannedAcl` は PutBucketAcl の実装に必須のため本 issue が追加する（関連機能を実装する際にその一部として enum 化を導入するという closed 0059 / 0084 の方針に従う）。`BucketCannedAcl` は 0130 の対象一覧から削除する（重複導入を防ぐため、0130 の実装着手時までに対応する）
 - `RequestCharged` enum の型化は 0130 の管轄。本 issue は既存 output と整合する `Option<String>` で追加する
+- 0115（open: Bucket Logging API）は本 issue が導入する `Type` enum / `Grantee` 構造体 / `xsi:type` 属性サポートを再利用する。0115 は `TargetGrants` → `Grant` → `Grantee` のネスト構造で属性サポートを使えることを前提としている
