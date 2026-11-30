@@ -46,6 +46,8 @@ jobs:
         run: cargo test -p shiguredo_tokio_s3 --test rustfs
       - name: kikyo-local integration tests
         run: cargo test -p shiguredo_tokio_s3 --test kikyo
+      - name: s3cli integration tests
+        run: cargo test -p s3cli --test e2e
 
   slack_notify:
     needs:

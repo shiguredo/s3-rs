@@ -1,8 +1,9 @@
 [package]
 name = "s3cli"
 version = "0.0.0"
-edition = "2024"
-rust-version = "1.95"
+edition.workspace = true
+rust-version.workspace = true
+description = "AWS S3-compatible CLI tool"
 publish = false
 
 [dependencies]
@@ -21,5 +22,26 @@ tokio = {
     "io-util",
     "rt-multi-thread",
     "sync",
+  ]
+}
+
+[dev-dependencies]
+# 統合テストで RustFS / kikyo-local コンテナを起動するため
+# macOS では Apple container、Linux では Docker Engine API を利用する
+# - http_wait_plain: RustFS の WaitFor::http に必要
+# - watchdog: テストプロセスのクラッシュ (SIGKILL 含む) 時に孤立コンテナを掃除する (macOS のみ)
+shiguredo_container = {
+  version = "2026.1",
+  features = [
+    "http_wait_plain",
+    "watchdog",
+  ]
+}
+# 統合テストの非同期ランタイム
+tokio = {
+  version = "1.54",
+  features = [
+    "macros",
+    "rt-multi-thread",
   ]
 }

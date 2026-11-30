@@ -1032,6 +1032,7 @@ name = "s3cli"
 version = "0.0.0"
 dependencies = [
  "noargs",
+ "shiguredo_container",
  "shiguredo_s3",
  "shiguredo_tokio_s3",
  "tokio",

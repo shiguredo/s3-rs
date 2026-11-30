@@ -65,3 +65,14 @@ s3cli presign s3://my-bucket/path/to/file.txt --expires-in 3600
 - アップロード失敗時は AbortMultipartUpload で中止する
 - 再帰操作は ListObjectsV2 のページネーションに対応
 - 再帰削除は DeleteObjects で 1000 件ずつ一括削除する
+
+## テスト
+
+RustFS と kikyo-local のコンテナを起動する E2E テストは、Docker Engine または
+Apple container が利用できる環境で実行します。
+
+```sh
+cargo test -p s3cli --test e2e
+```
+
+CI では Integration ジョブで実行します。
