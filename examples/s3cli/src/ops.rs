@@ -22,7 +22,7 @@ use crate::util::{FilterRule, now, resolve_content_type, should_include};
 #[expect(clippy::too_many_arguments)]
 pub(crate) async fn upload_file(
     client: &Client,
-    tls_config: &Arc<rustls::ClientConfig>,
+    transport: &Arc<crate::transport::Transport>,
     local_path: &str,
     bucket: &str,
     key: &str,
@@ -41,7 +41,7 @@ pub(crate) async fn upload_file(
 
     let params = MultipartUploadParams {
         client,
-        tls_config,
+        transport,
         bucket,
         key,
         data: UploadData::File {
@@ -65,7 +65,7 @@ pub(crate) async fn upload_file(
 #[expect(clippy::too_many_arguments)]
 pub(crate) async fn download_file(
     client: &Client,
-    tls_config: &Arc<rustls::ClientConfig>,
+    transport: &Arc<crate::transport::Transport>,
     bucket: &str,
     key: &str,
     local_path: &str,
@@ -81,12 +81,7 @@ pub(crate) async fn download_file(
     let request = sse
         .apply_to_get(client.get_object().bucket(bucket).key(key))
         .build_request(now())?;
-    let output = send(
-        tls_config,
-        request,
-        shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
-    )
-    .await?;
+    let mut response = transport.get_object_stream(request).await?;
 
     // ディレクトリなら key のファイル名部分を付与する
     let path = if std::path::Path::new(local_path).is_dir() {
@@ -100,7 +95,8 @@ pub(crate) async fn download_file(
         tokio::fs::create_dir_all(parent).await?;
     }
 
-    tokio::fs::write(&path, &output.body).await?;
+    let mut file = tokio::fs::File::create(&path).await?;
+    tokio::io::copy(&mut response.body, &mut file).await?;
     if !quiet {
         eprintln!("download: s3://{bucket}/{key} -> {path}");
     }
@@ -110,7 +106,7 @@ pub(crate) async fn download_file(
 /// 再帰アップロードのパラメータ
 pub(crate) struct RecursiveUploadParams<'a> {
     pub(crate) client: &'a Client,
-    pub(crate) tls_config: &'a Arc<rustls::ClientConfig>,
+    pub(crate) transport: &'a Arc<crate::transport::Transport>,
     pub(crate) local_dir: &'a str,
     pub(crate) bucket: &'a str,
     pub(crate) prefix: &'a str,
@@ -158,7 +154,7 @@ pub(crate) async fn upload_recursive(
                     resolve_content_type(params.content_type, &path_str, params.no_guess_mime_type);
                 upload_file(
                     params.client,
-                    params.tls_config,
+                    params.transport,
                     &path_str,
                     params.bucket,
                     &key,
@@ -178,7 +174,7 @@ pub(crate) async fn upload_recursive(
 #[expect(clippy::too_many_arguments)]
 pub(crate) async fn download_recursive(
     client: &Client,
-    tls_config: &Arc<rustls::ClientConfig>,
+    transport: &Arc<crate::transport::Transport>,
     bucket: &str,
     prefix: &str,
     local_dir: &str,
@@ -196,7 +192,7 @@ pub(crate) async fn download_recursive(
         }
         let request = builder.build_request(now())?;
         let output = send(
-            tls_config,
+            transport,
             request,
             shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
         )
@@ -219,7 +215,7 @@ pub(crate) async fn download_recursive(
                     let local_path = format!("{local_dir}/{relative}");
                     download_file(
                         client,
-                        tls_config,
+                        transport,
                         bucket,
                         key,
                         &local_path,
@@ -246,7 +242,7 @@ pub(crate) async fn download_recursive(
 #[expect(clippy::too_many_arguments)]
 pub(crate) async fn copy_recursive(
     client: &Client,
-    tls_config: &Arc<rustls::ClientConfig>,
+    transport: &Arc<crate::transport::Transport>,
     src_bucket: &str,
     src_prefix: &str,
     dst_bucket: &str,
@@ -268,7 +264,7 @@ pub(crate) async fn copy_recursive(
         }
         let request = builder.build_request(now())?;
         let output = send(
-            tls_config,
+            transport,
             request,
             shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
         )
@@ -302,7 +298,7 @@ pub(crate) async fn copy_recursive(
                             .copy_source(&copy_source);
                         let request = sse.apply_to_copy(builder).build_request(now())?;
                         send(
-                            tls_config,
+                            transport,
                             request,
                             shiguredo_s3::api::CopyObjectFluentBuilder::parse_response,
                         )
@@ -339,7 +335,7 @@ fn is_safe_relative_path(path: &str) -> bool {
 /// 再帰的に削除する
 pub(crate) async fn delete_recursive(
     client: &Client,
-    tls_config: &Arc<rustls::ClientConfig>,
+    transport: &Arc<crate::transport::Transport>,
     bucket: &str,
     prefix: &str,
     filters: &[FilterRule],
@@ -355,7 +351,7 @@ pub(crate) async fn delete_recursive(
         }
         let request = builder.build_request(now())?;
         let output = send(
-            tls_config,
+            transport,
             request,
             shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
         )
@@ -406,7 +402,7 @@ pub(crate) async fn delete_recursive(
                         .delete(delete)
                         .build_request(now())?;
                     send(
-                        tls_config,
+                        transport,
                         request,
                         shiguredo_s3::api::DeleteObjectsFluentBuilder::parse_response,
                     )

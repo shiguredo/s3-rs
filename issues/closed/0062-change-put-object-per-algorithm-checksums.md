@@ -7,9 +7,9 @@ Model: Opus 4.7
 ## 根拠
 
 - 現状の `PutObject` ビルダーは `checksum_algorithm: Option<String>` と `checksum_value: Option<String>` の 2 本立てで、利用者が任意のアルゴリズムと値を文字列で渡す独自設計になっている (`src/api/put_object.rs:28-29`)。
-- 一方、aws-sdk-rust では `PutObjectInput` に `checksum_algorithm: Option<ChecksumAlgorithm>` (enum) と、アルゴリズムごとに分かれた `checksum_crc32`, `checksum_crc32_c`, `checksum_crc64_nvme`, `checksum_md5`, `checksum_sha1`, `checksum_sha256`, `checksum_sha512`, `checksum_xxhash128`, `checksum_xxhash3`, `checksum_xxhash64` の各 `Option<String>` フィールドを持つ (`/Users/voluntas/src/aws-sdk-rust/sdk/s3/src/operation/put_object/_put_object_input.rs:74-92`)。
-- `UploadPart` も同様の構造 (`/Users/voluntas/src/aws-sdk-rust/sdk/s3/src/operation/upload_part/_upload_part_input.rs:25-43`)。
-- 一方、`CopyObject` は `checksum_algorithm` のみを持ち、個別 checksum 入力フィールドを持たない (`/Users/voluntas/src/aws-sdk-rust/sdk/s3/src/operation/copy_object/_copy_object_input.rs:34`)。S3 公式仕様でも CopyObject に `x-amz-checksum-crc32` 等の入力ヘッダーは定義されていないため、CopyObject では本 issue の対象外とする。
+- 一方、aws-sdk-rust では `PutObjectInput` に `checksum_algorithm: Option<ChecksumAlgorithm>` (enum) と、アルゴリズムごとに分かれた `checksum_crc32`, `checksum_crc32_c`, `checksum_crc64_nvme`, `checksum_md5`, `checksum_sha1`, `checksum_sha256`, `checksum_sha512`, `checksum_xxhash128`, `checksum_xxhash3`, `checksum_xxhash64` の各 `Option<String>` フィールドを持つ (`sdk/s3/src/operation/put_object/_put_object_input.rs:74-92`)。
+- `UploadPart` も同様の構造 (`sdk/s3/src/operation/upload_part/_upload_part_input.rs:25-43`)。
+- 一方、`CopyObject` は `checksum_algorithm` のみを持ち、個別 checksum 入力フィールドを持たない (`sdk/s3/src/operation/copy_object/_copy_object_input.rs:34`)。S3 公式仕様でも CopyObject に `x-amz-checksum-crc32` 等の入力ヘッダーは定義されていないため、CopyObject では本 issue の対象外とする。
 - `docs/AWS_SDK_RUST.md` 自身が「`checksum_value` は shiguredo_s3 独自パラメータ」と明記しており、互換性を最優先する方針 (`AGENTS.md`) に反する状態。
 - 出力側 (`GetObjectOutput`, `HeadObjectOutput`) は既に `checksum_crc32`, `checksum_crc32c`, `checksum_crc64nvme`, `checksum_sha1`, `checksum_sha256` の個別フィールドを持っており、入出力で表現が非対称になっている。入力側を出力側に揃える。
 - `tests/` での `checksum_value` 利用箇所はゼロ。`tests/minio.rs:2482,2498` で `.checksum_algorithm("CRC32C")` 等を指定して自動計算に依存しているのみで、移行コストは小。

@@ -9,8 +9,8 @@ on:
     - cron: "0 2 * * 1-5"
 
 jobs:
-  ci:
-    name: CI
+  unit:
+    name: Unit
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -26,14 +26,30 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --lib
       - run: cargo test -p pbt
+      - run: cargo test -p shiguredo_s3_crc
+      - run: cargo test -p shiguredo_s3 --tests
+
+  integration:
+    name: Integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup show
+      - uses: shiguredo/github-actions/.github/actions/rust-cache@main
+        with:
+          os: ubuntu-24.04
+          toolchain: "1.95"
       - name: RustFS integration tests
-        run: cargo test --test rustfs
+        run: cargo test -p shiguredo_tokio_s3 --test rustfs
       - name: kikyo-local integration tests
-        run: cargo test --test kikyo
+        run: cargo test -p shiguredo_tokio_s3 --test kikyo
 
   slack_notify:
     needs:
-      - ci
+      - unit
+      - integration
     timeout-minutes: 5
     runs-on: ubuntu-slim
     if: ${{ always() }}

@@ -1,0 +1,55 @@
+[package]
+name = "shiguredo_tokio_s3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Tokio-based Amazon S3 client"
+readme = "README.md"
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+include = ["/README.md", "/src/**"]
+
+[dependencies]
+# TLS (暗号バックエンドは aws-lc-rs に統一する)
+rustls = {
+  version = "0.23",
+  default-features = false,
+  features = [
+    "aws_lc_rs",
+    "std",
+    "tls12",
+  ],
+}
+# OS の証明書ストアを使った証明書検証
+rustls-platform-verifier = "0.7"
+# HTTP/1.1 のリクエストエンコードとレスポンスデコード
+shiguredo_http11 = "2026.6"
+# Sans I/O の S3 コアクレート
+shiguredo_s3 = { workspace = true }
+# 非同期 TCP とタイムアウト
+tokio = { version = "1.54", features = ["io-util", "net", "time"] }
+# rustls の非同期 TLS ストリーム
+tokio-rustls = { version = "0.26", default-features = false }
+
+[dev-dependencies]
+# 統合テストで RustFS / kikyo-local コンテナを起動するため
+# macOS では Apple container、Linux では Docker Engine API を利用する
+# - http_wait_plain: RustFS の WaitFor::http に必要
+# - watchdog: テストプロセスのクラッシュ (SIGKILL 含む) 時に孤立コンテナを掃除する (macOS のみ)
+shiguredo_container = {
+  version = "2026.1",
+  features = [
+    "http_wait_plain",
+    "watchdog",
+  ]
+}
+# 統合テストの非同期ランタイム
+tokio = {
+  version = "1.54",
+  features = [
+    "fs",
+    "macros",
+    "rt-multi-thread",
+  ],
+}

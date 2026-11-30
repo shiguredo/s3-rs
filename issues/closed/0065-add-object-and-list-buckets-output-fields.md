@@ -7,7 +7,7 @@ Model: Opus 4.7
 ## 根拠
 
 - issue 0064 で `docs/AWS_SDK_RUST.md` の方針を再分類した結果、`Object` / `ObjectVersion` / `ListBucketsOutput` 等の出力構造体が aws-sdk-rust と比べてフィールド不足となっていることが判明した。
-- aws-sdk-rust の `Object` (`/Users/voluntas/src/aws-sdk-rust/sdk/s3/src/types/_object.rs`) には `owner: Option<Owner>`, `restore_status: Option<RestoreStatus>`, `checksum_algorithm: Option<Vec<ChecksumAlgorithm>>`, `checksum_type: Option<ChecksumType>` が定義されている。
+- aws-sdk-rust の `Object` (`sdk/s3/src/types/_object.rs`) には `owner: Option<Owner>`, `restore_status: Option<RestoreStatus>`, `checksum_algorithm: Option<Vec<ChecksumAlgorithm>>`, `checksum_type: Option<ChecksumType>` が定義されている。
 - ListObjectsV2 / ListObjectVersions の XML レスポンスにも `<Owner>`, `<RestoreStatus>`, `<ChecksumAlgorithm>` 要素が含まれており、互換ストレージから返却される可能性がある。
 - ListBuckets の XML レスポンスにも `<Owner>` 要素が含まれる。
 - 出力フィールドの追加のため後方互換ではあるが、`Object` 構造体への変更は構造体パターンマッチに影響する可能性がある (`#[non_exhaustive]` 化と合わせて検討)。

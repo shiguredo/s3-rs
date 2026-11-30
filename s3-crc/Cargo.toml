@@ -1,0 +1,22 @@
+[package]
+name = "shiguredo_s3_crc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "CRC-32, CRC-32C, and CRC-64/NVME checksums for Amazon S3"
+readme = "README.md"
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+include = ["/README.md", "/src/**"]
+
+[[bench]]
+harness = false
+name = "crc"
+path = "benches/crc.rs"
+
+[dev-dependencies]
+# 独立実装との互換性確認とベンチマーク比較
+crc-fast = "1.10"
+# ベンチマーク
+criterion = "0.8"

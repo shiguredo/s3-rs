@@ -1,0 +1,23 @@
+[package]
+name = "shiguredo_s3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Sans I/O Amazon S3 client library for Rust"
+readme = "README.md"
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+include = ["/README.md", "/src/**"]
+
+[dependencies]
+# 署名計算 (SHA-256, HMAC-SHA256) とチェックサム計算 (SHA-256, SHA-1)
+aws-lc-rs = "1.19"
+# Base64 エンコード (チェックサム / Content-MD5 / SSE-C key MD5)
+base64ct = { version = "1.8", features = ["alloc"] }
+# Content-MD5 / SSE-C key MD5 計算
+md-5 = "0.11"
+# チェックサム計算 (CRC32, CRC32C, CRC64NVME)
+shiguredo_s3_crc = { workspace = true }
+# XML パース
+xml = "1.4"

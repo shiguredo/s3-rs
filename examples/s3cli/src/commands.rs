@@ -27,7 +27,7 @@ use crate::util::{
 /// cp サブコマンド
 pub(crate) async fn cmd_cp(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -234,7 +234,7 @@ pub(crate) async fn cmd_cp(
                 let part_size = calculate_part_size(body.len());
                 let params = MultipartUploadParams {
                     client: &client,
-                    tls_config: &tls_config,
+                    transport: &transport,
                     bucket: &bucket,
                     key: &key,
                     data: UploadData::Memory(&body),
@@ -250,7 +250,7 @@ pub(crate) async fn cmd_cp(
             } else if recursive {
                 upload_recursive(&RecursiveUploadParams {
                     client: &client,
-                    tls_config: &tls_config,
+                    transport: &transport,
                     local_dir: &src,
                     bucket: &bucket,
                     prefix: &key,
@@ -268,7 +268,7 @@ pub(crate) async fn cmd_cp(
                     resolve_content_type(content_type.as_deref(), &src, no_guess_mime_type);
                 upload_file(
                     &client,
-                    &tls_config,
+                    &transport,
                     &src,
                     &bucket,
                     &key,
@@ -285,7 +285,7 @@ pub(crate) async fn cmd_cp(
             if recursive {
                 download_recursive(
                     &client,
-                    &tls_config,
+                    &transport,
                     &bucket,
                     &key,
                     &dst,
@@ -298,7 +298,7 @@ pub(crate) async fn cmd_cp(
             } else {
                 download_file(
                     &client,
-                    &tls_config,
+                    &transport,
                     &bucket,
                     &key,
                     &dst,
@@ -315,7 +315,7 @@ pub(crate) async fn cmd_cp(
             if recursive {
                 copy_recursive(
                     &client,
-                    &tls_config,
+                    &transport,
                     &src_bucket,
                     &src_key,
                     &dst_bucket,
@@ -339,7 +339,7 @@ pub(crate) async fn cmd_cp(
                     .copy_source(&copy_source);
                 let request = upload_params.apply_to_copy(builder).build_request(now())?;
                 send(
-                    &tls_config,
+                    &transport,
                     request,
                     shiguredo_s3::api::CopyObjectFluentBuilder::parse_response,
                 )
@@ -360,7 +360,7 @@ pub(crate) async fn cmd_cp(
 /// mv サブコマンド
 pub(crate) async fn cmd_mv(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -411,7 +411,7 @@ pub(crate) async fn cmd_mv(
             if recursive {
                 upload_recursive(&RecursiveUploadParams {
                     client: &client,
-                    tls_config: &tls_config,
+                    transport: &transport,
                     local_dir: &src,
                     bucket: &bucket,
                     prefix: &key,
@@ -431,7 +431,7 @@ pub(crate) async fn cmd_mv(
                 let file_ct = resolve_content_type(None, &src, false);
                 upload_file(
                     &client,
-                    &tls_config,
+                    &transport,
                     &src,
                     &bucket,
                     &key,
@@ -451,7 +451,7 @@ pub(crate) async fn cmd_mv(
             if recursive {
                 download_recursive(
                     &client,
-                    &tls_config,
+                    &transport,
                     &bucket,
                     &key,
                     &dst,
@@ -461,12 +461,12 @@ pub(crate) async fn cmd_mv(
                     dryrun,
                 )
                 .await?;
-                delete_recursive(&client, &tls_config, &bucket, &key, &filters, quiet, dryrun)
+                delete_recursive(&client, &transport, &bucket, &key, &filters, quiet, dryrun)
                     .await?;
             } else {
                 download_file(
                     &client,
-                    &tls_config,
+                    &transport,
                     &bucket,
                     &key,
                     &dst,
@@ -482,7 +482,7 @@ pub(crate) async fn cmd_mv(
                         .key(&key)
                         .build_request(now())?;
                     send(
-                        &tls_config,
+                        &transport,
                         request,
                         shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
                     )
@@ -496,7 +496,7 @@ pub(crate) async fn cmd_mv(
             if recursive {
                 copy_recursive(
                     &client,
-                    &tls_config,
+                    &transport,
                     &src_bucket,
                     &src_key,
                     &dst_bucket,
@@ -509,7 +509,7 @@ pub(crate) async fn cmd_mv(
                 .await?;
                 delete_recursive(
                     &client,
-                    &tls_config,
+                    &transport,
                     &src_bucket,
                     &src_key,
                     &filters,
@@ -530,7 +530,7 @@ pub(crate) async fn cmd_mv(
                     .copy_source(&copy_source);
                 let request = upload_params.apply_to_copy(builder).build_request(now())?;
                 send(
-                    &tls_config,
+                    &transport,
                     request,
                     shiguredo_s3::api::CopyObjectFluentBuilder::parse_response,
                 )
@@ -541,7 +541,7 @@ pub(crate) async fn cmd_mv(
                     .key(&src_key)
                     .build_request(now())?;
                 send(
-                    &tls_config,
+                    &transport,
                     request,
                     shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
                 )
@@ -562,7 +562,7 @@ pub(crate) async fn cmd_mv(
 /// ls サブコマンド
 pub(crate) async fn cmd_ls(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -609,7 +609,7 @@ pub(crate) async fn cmd_ls(
             }
             let request = builder.build_request(now())?;
             let output = send(
-                &tls_config,
+                &transport,
                 request,
                 shiguredo_s3::api::ListBucketsFluentBuilder::parse_response,
             )
@@ -659,7 +659,7 @@ pub(crate) async fn cmd_ls(
 
         let request = builder.build_request(now())?;
         let output = send(
-            &tls_config,
+            &transport,
             request,
             shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
         )
@@ -738,7 +738,7 @@ fn effective_storage_class(object: &shiguredo_s3::types::Object) -> &str {
 /// バケットの「既定ストレージクラス」は S3 の ListBuckets 等には載らない（オブジェクト単位の一覧のみ）。
 pub(crate) async fn cmd_check_storage_class(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -782,7 +782,7 @@ pub(crate) async fn cmd_check_storage_class(
 
         let request = builder.build_request(now())?;
         let output = send(
-            &tls_config,
+            &transport,
             request,
             shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
         )
@@ -831,7 +831,7 @@ pub(crate) async fn cmd_check_storage_class(
 /// rm サブコマンド
 pub(crate) async fn cmd_rm(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -872,7 +872,7 @@ pub(crate) async fn cmd_rm(
     let (bucket, key) = parse_s3_uri(&s3_uri).ok_or("invalid S3 URI")?;
 
     if recursive {
-        delete_recursive(&client, &tls_config, &bucket, &key, &filters, quiet, dryrun).await?;
+        delete_recursive(&client, &transport, &bucket, &key, &filters, quiet, dryrun).await?;
     } else if dryrun {
         eprintln!("(dryrun) delete: s3://{bucket}/{key}");
     } else {
@@ -885,7 +885,7 @@ pub(crate) async fn cmd_rm(
             .key(&key)
             .build_request(now())?;
         send(
-            &tls_config,
+            &transport,
             request,
             shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
         )
@@ -901,7 +901,7 @@ pub(crate) async fn cmd_rm(
 /// mb サブコマンド
 pub(crate) async fn cmd_mb(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -932,7 +932,7 @@ pub(crate) async fn cmd_mb(
     }
     let request = builder.build_request(now())?;
     send(
-        &tls_config,
+        &transport,
         request,
         shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
     )
@@ -945,7 +945,7 @@ pub(crate) async fn cmd_mb(
 /// rb サブコマンド
 pub(crate) async fn cmd_rb(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -969,7 +969,7 @@ pub(crate) async fn cmd_rb(
     let (bucket, _) = parse_s3_uri(&s3_uri).ok_or("invalid S3 URI")?;
 
     if force {
-        delete_recursive(&client, &tls_config, &bucket, "", &[], false, false).await?;
+        delete_recursive(&client, &transport, &bucket, "", &[], false, false).await?;
     }
 
     let request = client
@@ -977,7 +977,7 @@ pub(crate) async fn cmd_rb(
         .bucket(&bucket)
         .build_request(now())?;
     send(
-        &tls_config,
+        &transport,
         request,
         shiguredo_s3::api::DeleteBucketFluentBuilder::parse_response,
     )
@@ -1021,7 +1021,7 @@ async fn collect_local_files(
 /// S3 オブジェクトのキー・サイズ・LastModified を収集する
 async fn collect_s3_objects(
     client: &shiguredo_s3::Client,
-    tls_config: &Arc<rustls::ClientConfig>,
+    transport: &Arc<crate::transport::Transport>,
     bucket: &str,
     prefix: &str,
 ) -> Result<
@@ -1038,7 +1038,7 @@ async fn collect_s3_objects(
         }
         let request = builder.build_request(now())?;
         let output = send(
-            tls_config,
+            transport,
             request,
             shiguredo_s3::api::ListObjectsV2FluentBuilder::parse_response,
         )
@@ -1131,7 +1131,7 @@ fn should_skip_sync(
 #[expect(clippy::too_many_lines)]
 pub(crate) async fn cmd_sync(
     mut args: noargs::RawArgs,
-    tls_config: Arc<rustls::ClientConfig>,
+    transport: Arc<crate::transport::Transport>,
 ) -> noargs::Result<()> {
     noargs::HELP_FLAG.take_help(&mut args);
 
@@ -1190,7 +1190,7 @@ pub(crate) async fn cmd_sync(
         (false, true) => {
             let (bucket, prefix) = parse_s3_uri(&dst).ok_or("invalid S3 URI")?;
             let local_files = collect_local_files(&src).await?;
-            let s3_objects = collect_s3_objects(&client, &tls_config, &bucket, &prefix).await?;
+            let s3_objects = collect_s3_objects(&client, &transport, &bucket, &prefix).await?;
 
             // ローカルファイルをアップロードする
             for (relative, local_size, local_mtime) in &local_files {
@@ -1221,7 +1221,7 @@ pub(crate) async fn cmd_sync(
                 let ct = resolve_content_type(None, &local_path, false);
                 upload_file(
                     &client,
-                    &tls_config,
+                    &transport,
                     &local_path,
                     &bucket,
                     &key,
@@ -1257,7 +1257,7 @@ pub(crate) async fn cmd_sync(
                                 .key(&key)
                                 .build_request(now())?;
                             send(
-                                &tls_config,
+                                &transport,
                                 request,
                                 shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
                             )
@@ -1273,7 +1273,7 @@ pub(crate) async fn cmd_sync(
         // S3 → ローカル
         (true, false) => {
             let (bucket, prefix) = parse_s3_uri(&src).ok_or("invalid S3 URI")?;
-            let s3_objects = collect_s3_objects(&client, &tls_config, &bucket, &prefix).await?;
+            let s3_objects = collect_s3_objects(&client, &transport, &bucket, &prefix).await?;
 
             for (relative, s3_size, s3_mtime) in &s3_objects {
                 if !should_include(relative, &filters) {
@@ -1302,7 +1302,7 @@ pub(crate) async fn cmd_sync(
                 };
                 download_file(
                     &client,
-                    &tls_config,
+                    &transport,
                     &bucket,
                     &key,
                     &local_path,
@@ -1341,9 +1341,9 @@ pub(crate) async fn cmd_sync(
             let (src_bucket, src_prefix) = parse_s3_uri(&src).ok_or("invalid S3 URI")?;
             let (dst_bucket, dst_prefix) = parse_s3_uri(&dst).ok_or("invalid S3 URI")?;
             let src_objects =
-                collect_s3_objects(&client, &tls_config, &src_bucket, &src_prefix).await?;
+                collect_s3_objects(&client, &transport, &src_bucket, &src_prefix).await?;
             let dst_objects =
-                collect_s3_objects(&client, &tls_config, &dst_bucket, &dst_prefix).await?;
+                collect_s3_objects(&client, &transport, &dst_bucket, &dst_prefix).await?;
 
             for (relative, src_size, src_mtime) in &src_objects {
                 if !should_include(relative, &filters) {
@@ -1387,7 +1387,7 @@ pub(crate) async fn cmd_sync(
                         .copy_source(&copy_source);
                     let request = upload_params.apply_to_copy(builder).build_request(now())?;
                     send(
-                        &tls_config,
+                        &transport,
                         request,
                         shiguredo_s3::api::CopyObjectFluentBuilder::parse_response,
                     )
@@ -1424,7 +1424,7 @@ pub(crate) async fn cmd_sync(
                                 .key(&key)
                                 .build_request(now())?;
                             send(
-                                &tls_config,
+                                &transport,
                                 request,
                                 shiguredo_s3::api::DeleteObjectFluentBuilder::parse_response,
                             )

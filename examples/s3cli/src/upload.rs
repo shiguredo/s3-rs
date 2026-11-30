@@ -16,7 +16,7 @@ use shiguredo_s3::Client;
 use shiguredo_s3::types::{CompletedMultipartUpload, CompletedPart, PutObjectOutput};
 
 use crate::params::UploadParams;
-use crate::transport::{ConnectionPool, execute_pooled, send, send_pooled};
+use crate::transport::{Transport, execute, send};
 use crate::util::now;
 
 /// S3 パートの最小サイズ (5 MB)
@@ -54,7 +54,7 @@ impl UploadData<'_> {
 /// マルチパートアップロードのパラメータ
 pub(crate) struct MultipartUploadParams<'a> {
     pub(crate) client: &'a Client,
-    pub(crate) tls_config: &'a Arc<rustls::ClientConfig>,
+    pub(crate) transport: &'a Arc<crate::transport::Transport>,
     pub(crate) bucket: &'a str,
     pub(crate) key: &'a str,
     pub(crate) data: UploadData<'a>,
@@ -74,7 +74,7 @@ pub(crate) async fn upload_multipart(
 ) -> Result<PutObjectOutput, Box<dyn std::error::Error + Send + Sync>> {
     let MultipartUploadParams {
         client,
-        tls_config,
+        transport,
         bucket,
         key,
         data,
@@ -109,7 +109,7 @@ pub(crate) async fn upload_multipart(
         builder = sse.apply_to_put(builder);
         let request = builder.build_request(now())?;
         return send(
-            tls_config,
+            transport,
             request,
             shiguredo_s3::api::PutObjectFluentBuilder::parse_response,
         )
@@ -124,16 +124,8 @@ pub(crate) async fn upload_multipart(
     create_builder = sse.apply_to_create_multipart(create_builder);
     let create_request = create_builder.build_request(now())?;
 
-    // リクエストからホスト情報を取得して接続プールを構築する
-    let pool = Arc::new(ConnectionPool::new(
-        tls_config,
-        &create_request.host,
-        create_request.port,
-        create_request.https,
-    ));
-
-    let create_output = send_pooled(
-        &pool,
+    let create_output = send(
+        transport,
         create_request,
         shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
     )
@@ -143,7 +135,7 @@ pub(crate) async fn upload_multipart(
         .ok_or("missing upload_id in CreateMultipartUpload response")?;
 
     // パートを並行アップロードする
-    match upload_parts_concurrent(params, &upload_id, &pool).await {
+    match upload_parts_concurrent(params, &upload_id, transport).await {
         Ok(completed_parts) => {
             let complete_request = client
                 .complete_multipart_upload()
@@ -154,8 +146,8 @@ pub(crate) async fn upload_multipart(
                     parts: Some(completed_parts),
                 })
                 .build_request(now())?;
-            let output = send_pooled(
-                &pool,
+            let output = send(
+                transport,
                 complete_request,
                 shiguredo_s3::api::CompleteMultipartUploadFluentBuilder::parse_response,
             )
@@ -188,7 +180,7 @@ pub(crate) async fn upload_multipart(
                 .key(*key)
                 .upload_id(&upload_id)
                 .build_request(now())
-                && let Err(abort_err) = execute_pooled(&pool, abort_request).await
+                && let Err(abort_err) = execute(transport, abort_request).await
             {
                 eprintln!("warning: failed to abort multipart upload: {abort_err}");
             }
@@ -204,7 +196,7 @@ pub(crate) async fn upload_multipart(
 async fn upload_parts_concurrent(
     params: &MultipartUploadParams<'_>,
     upload_id: &str,
-    pool: &Arc<ConnectionPool>,
+    transport: &Arc<Transport>,
 ) -> Result<Vec<CompletedPart>, Box<dyn std::error::Error + Send + Sync>> {
     let semaphore = Arc::new(Semaphore::new(params.concurrency));
     let mut join_set = JoinSet::new();
@@ -214,7 +206,7 @@ async fn upload_parts_concurrent(
 
     for i in 0..num_parts {
         let sem = semaphore.clone();
-        let pool = pool.clone();
+        let transport = Arc::clone(transport);
         let client = params.client.clone();
         let bucket = params.bucket.to_string();
         let key = params.key.to_string();
@@ -234,7 +226,7 @@ async fn upload_parts_concurrent(
                         .await
                         .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
                     upload_single_part(
-                        &pool,
+                        &transport,
                         &client,
                         &bucket,
                         &key,
@@ -262,7 +254,7 @@ async fn upload_parts_concurrent(
                     file.seek(std::io::SeekFrom::Start(offset as u64)).await?;
                     file.read_exact(&mut chunk).await?;
                     upload_single_part(
-                        &pool,
+                        &transport,
                         &client,
                         &bucket,
                         &key,
@@ -301,7 +293,7 @@ async fn upload_parts_concurrent(
 /// 単一パートをアップロードする
 #[expect(clippy::too_many_arguments)]
 async fn upload_single_part(
-    pool: &ConnectionPool,
+    transport: &Transport,
     client: &Client,
     bucket: &str,
     key: &str,
@@ -318,7 +310,7 @@ async fn upload_single_part(
         .part_number(part_number)
         .body(chunk);
     let request = sse.apply_to_upload_part(builder).build_request(now())?;
-    let response = execute_pooled(pool, request).await?;
+    let response = execute(transport, request).await?;
     let output = shiguredo_s3::api::UploadPartFluentBuilder::parse_response(&response)?;
     Ok(CompletedPart {
         e_tag: output.e_tag,

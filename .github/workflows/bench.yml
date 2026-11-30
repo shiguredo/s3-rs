@@ -1,0 +1,61 @@
+# CRC-32 / CRC-32C / CRC-64/NVME を crc-fast と比較するベンチマーク。
+#
+# Self-Akamai-Cloud の self-hosted runner は CI と共用のため、CI が動いていない
+# ときに手動で実行する。計測値は runner の負荷に影響される点に注意する。
+name: Bench
+
+on:
+  workflow_dispatch:
+
+# ベンチマークは並行実行されると計測値が乱れるため、同じ workflow の実行は
+# キャンセルせずに直列化する
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    name: CRC benchmark
+    runs-on:
+      group: Self-Akamai-Cloud
+      labels: [self-hosted, linux, x64]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # runner サービスの PATH は systemd の既定値のため、ホーム配下のツールを追加する
+      - name: Add tools to PATH
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Show environment
+        run: |
+          hostname
+          uname -a
+          nproc
+          grep -m1 "model name" /proc/cpuinfo || true
+          free -h
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install
+          rustup show
+          cargo --version
+          rustc --version
+
+      # AVX2 カーネルを CI の runner で検証してから計測する
+      - name: Run tests
+        run: cargo test -p shiguredo_s3_crc
+
+      # criterion の結果をログに残す。比較対象は crc-fast。
+      # サンプル数と計測時間は、runner 上で現実的な時間に収まる値にしている
+      - name: Run benchmark
+        run: |
+          cargo bench -p shiguredo_s3_crc --bench crc -- \
+            --sample-size 50 \
+            --warm-up-time 2 \
+            --measurement-time 5

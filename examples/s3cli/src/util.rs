@@ -6,7 +6,10 @@
 // ユーティリティ
 // -------------------------------------------------------
 
+use std::sync::Arc;
+
 use shiguredo_s3::{Client, Config, Credentials};
+use shiguredo_tokio_s3::{Client as TransportClient, Config as TransportConfig};
 
 /// `SystemTime::now()` を呼び出すヘルパ
 ///
@@ -193,8 +196,8 @@ pub(crate) fn is_s3_uri(path: &str) -> bool {
     path.starts_with("s3://")
 }
 
-/// 環境変数から Client を構築する
-pub(crate) fn build_client(args: &noargs::RawArgs) -> noargs::Result<Client> {
+/// 環境変数から Sans I/O コアの設定を構築する
+fn build_core_config(args: &noargs::RawArgs) -> noargs::Result<Config> {
     let access_key_id = std::env::var("AWS_ACCESS_KEY_ID")
         .map_err(|_| noargs::Error::other(args, "AWS_ACCESS_KEY_ID is not set"))?;
     let secret_access_key = std::env::var("AWS_SECRET_ACCESS_KEY")
@@ -205,10 +208,6 @@ pub(crate) fn build_client(args: &noargs::RawArgs) -> noargs::Result<Client> {
     let use_path_style = std::env::var("S3CLI_PATH_STYLE")
         .map(|v| v == "1")
         .unwrap_or(false);
-    let ignore_cert_check = std::env::var("S3CLI_IGNORE_CERT_CHECK")
-        .map(|v| v == "1")
-        .unwrap_or(false);
-
     let mut builder = Config::builder()
         .region(region)
         .credentials_provider(Credentials::new(
@@ -218,14 +217,31 @@ pub(crate) fn build_client(args: &noargs::RawArgs) -> noargs::Result<Client> {
             None,
             "s3cli",
         ))
-        .force_path_style(use_path_style)
-        .ignore_cert_check(ignore_cert_check);
+        .force_path_style(use_path_style);
     if let Some(ep) = endpoint {
         builder = builder.endpoint(ep);
     }
-    let config = builder.build().map_err(|e| format!("{e}"))?;
+    builder.build().map_err(|e| format!("{e}").into())
+}
 
-    Ok(Client::from_conf(config))
+/// 環境変数から Sans I/O コアの Client を構築する
+pub(crate) fn build_client(args: &noargs::RawArgs) -> noargs::Result<Client> {
+    Ok(Client::from_conf(build_core_config(args)?))
+}
+
+/// 環境変数から shiguredo_tokio_s3 の Client を構築する
+pub(crate) fn build_transport(args: &noargs::RawArgs) -> noargs::Result<Arc<TransportClient>> {
+    let core_config = build_core_config(args)?;
+    let ignore_cert_check = std::env::var("S3CLI_IGNORE_CERT_CHECK")
+        .map(|value| value == "1")
+        .unwrap_or(false);
+    let config = TransportConfig::builder()
+        .s3(core_config)
+        .ignore_cert_check(ignore_cert_check)
+        .build()
+        .map_err(|error| format!("{error}"))?;
+    let client = TransportClient::from_conf(config).map_err(|error| format!("{error}"))?;
+    Ok(Arc::new(client))
 }
 
 /// 人間が読みやすいサイズ表示に変換する

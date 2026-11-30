@@ -90,7 +90,7 @@ impl From<&str> for ChecksumAlgorithm {
 - `Unknown(String)` variant により、S3 互換ストレージが返す未知の値もパース可能にする (前方互換性)。
 - aws-sdk-rust 互換の `as_str()` メソッドを提供する。
 - `From<&str>` で文字列からの変換を許容する。
-- variants は aws-sdk-rust の `ChecksumAlgorithm` (`/Users/voluntas/src/aws-sdk-rust/sdk/s3/src/types/_checksum_algorithm.rs:52`) と完全に揃える。S3 公式ドキュメントの「Valid values」では CRC32 / CRC32C / CRC64NVME / SHA1 / SHA256 のみ列挙されているが、aws-sdk-rust の Smithy モデルには 10 種が定義されているため、互換性最優先方針に従い shiguredo_s3 でも 10 種すべてを公開する。
+- variants は aws-sdk-rust の `ChecksumAlgorithm` (`sdk/s3/src/types/_checksum_algorithm.rs:52`) と完全に揃える。S3 公式ドキュメントの「Valid values」では CRC32 / CRC32C / CRC64NVME / SHA1 / SHA256 のみ列挙されているが、aws-sdk-rust の Smithy モデルには 10 種が定義されているため、互換性最優先方針に従い shiguredo_s3 でも 10 種すべてを公開する。
 - 他の enum (`ServerSideEncryption`, `ObjectCannedAcl`, `StorageClass`, `MetadataDirective`, `TaggingDirective`, `EncodingType`, `ChecksumMode`) も同様の構造で実装し、variants は aws-sdk-rust のものと完全に揃える。
 
 ### 入力フィールドの型変更

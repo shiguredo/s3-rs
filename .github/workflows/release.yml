@@ -5,10 +5,71 @@ on:
     tags:
       - "*"
 
+env:
+  RUST_BACKTRACE: 1
+
 jobs:
+  verify-version:
+    name: "Verify the tag matches the crate versions"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - run: rustup show
+
+      - uses: shiguredo/github-actions/.github/actions/rust-cache@main
+        with:
+          os: ubuntu-24.04
+          toolchain: "1.95"
+
+      # 3 クレートは同じバージョンを継承している。タグとバージョンが
+      # 食い違ったまま公開すると、利用者の依存解決が失敗するため、
+      # リリースの作成前にここで止める。
+      - name: Verify the tag matches the workspace version
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF/refs\/tags\//}"
+          METADATA="$(cargo metadata --no-deps --format-version 1)"
+          VERSION="$(jq -r '.packages[] | select(.name == "shiguredo_s3") | .version' <<<"$METADATA")"
+          for name in shiguredo_s3 shiguredo_s3_crc shiguredo_tokio_s3; do
+            CURRENT="$(jq -r --arg name "$name" \
+              '.packages[] | select(.name == $name) | .version' <<<"$METADATA")"
+            if [ "$CURRENT" != "$VERSION" ]; then
+              echo "::error::$name version $CURRENT does not match $VERSION"
+              exit 1
+            fi
+          done
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::tag $TAG does not match crate version $VERSION"
+            exit 1
+          fi
+
+          # 公開パッケージの path 依存は version も一致していないと、
+          # crates.io で古いバージョンへの依存として解決される。
+          MISMATCH="$(jq -r --arg expected "^$VERSION" '
+            .packages[]
+            | select(.name == "shiguredo_s3" or .name == "shiguredo_s3_crc" or .name == "shiguredo_tokio_s3")
+            | .name as $package
+            | .dependencies[]
+            | select(.name | startswith("shiguredo_s3"))
+            | select(.req != $expected)
+            | "\($package) -> \(.name) \(.req)"
+          ' <<<"$METADATA")"
+          if [ -n "$MISMATCH" ]; then
+            echo "::error::workspace dependency version mismatch: $MISMATCH"
+            exit 1
+          fi
+          echo "tag and crate versions match: $VERSION"
+
   github-release:
     name: "Create GitHub Release"
-    runs-on: ubuntu-latest
+    needs: [verify-version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.get_version.outputs.VERSION }}
     steps:
@@ -35,8 +96,10 @@ jobs:
           fi
 
   publish:
-    needs: github-release
+    name: "Publish to crates.io"
+    needs: [verify-version, github-release]
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     environment: release
     permissions:
       id-token: write
@@ -44,12 +107,47 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
-      - run: cargo publish
+      # 依存順 (crc -> core -> tokio) に公開する。
+      # crates.io の index 反映を待たずに次を公開すると、path 依存の
+      # バージョン解決に失敗するため、cargo info で公開を確認してから進む。
+      - name: Publish crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          set -euo pipefail
+
+          publish() {
+            local name="$1"
+            local version
+            version="$(cargo metadata --no-deps --format-version 1 \
+              | jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version')"
+
+            if cargo info "${name}@${version}" >/dev/null 2>&1; then
+              echo "${name} ${version} is already published"
+              return 0
+            fi
+
+            echo "Publishing ${name} ${version}"
+            cargo publish -p "$name"
+
+            for _ in $(seq 1 30); do
+              if cargo info "${name}@${version}" >/dev/null 2>&1; then
+                echo "${name} ${version} is available on crates.io"
+                return 0
+              fi
+              sleep 10
+            done
+
+            echo "Timed out waiting for ${name} ${version}" >&2
+            return 1
+          }
+
+          publish shiguredo_s3_crc
+          publish shiguredo_s3
+          publish shiguredo_tokio_s3
 
   slack_notify:
-    needs: [github-release, publish]
+    needs: [verify-version, github-release, publish]
     timeout-minutes: 5
     runs-on: ubuntu-slim
     if: ${{ always() }}
@@ -63,3 +161,5 @@ jobs:
           slack_webhook: ${{ secrets.SLACK_WEBHOOK }}
           slack_channel: rust-oss
           notify_mode: failure_and_fixed
+        env:
+          GH_TOKEN: ${{ github.token }}

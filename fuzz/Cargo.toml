@@ -29,4 +29,4 @@ libfuzzer-sys = "0.4"
 
 [dependencies.shiguredo_s3]
 # fuzz 対象の S3 クライアント
-path = ".."
+path = "../s3"

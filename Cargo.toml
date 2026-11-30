@@ -1,52 +1,18 @@
-[package]
-name = "shiguredo_s3"
+[workspace]
+resolver = "3"
+members = ["examples/s3cli", "pbt", "s3", "s3-crc", "tokio-s3"]
+exclude = ["fuzz"]
+
+[workspace.package]
 version = "2026.1.0-canary.7"
 edition = "2024"
 rust-version = "1.95"
-description = "Sans I/O Amazon S3 client library for Rust"
-readme = "README.md"
 homepage = "https://github.com/shiguredo/s3-rs"
 repository = "https://github.com/shiguredo/s3-rs"
 license = "Apache-2.0"
-include = ["/LICENSE", "/README.md", "/src/**"]
 
-[workspace]
-members = ["examples/s3cli", "pbt"]
-exclude = ["fuzz"]
-
-[dependencies]
-# 署名計算 (SHA-256, HMAC-SHA256) とチェックサム計算 (SHA-256, SHA-1)
-aws-lc-rs = "1.19"
-# Base64 エンコード (チェックサム / Content-MD5 / SSE-C key MD5)
-base64ct = { version = "1.8", features = ["alloc"] }
-# チェックサム計算 (CRC32, CRC32C, CRC64NVME)
-crc-fast = "1.10"
-# Content-MD5 / SSE-C key MD5 計算
-md-5 = "0.11"
-# XML パース
-xml = "1.4"
-
-[dev-dependencies]
-# 統合テストで RustFS / kikyo-local コンテナを起動するため
-# macOS では Apple container、Linux では Docker Engine API を利用する
-# - http_wait_plain: RustFS の WaitFor::http に必要
-# - watchdog: テストプロセスのクラッシュ (SIGKILL 含む) 時に孤立コンテナを掃除する (macOS のみ)
-shiguredo_container = {
-  version = "2026.1",
-  features = [
-    "http_wait_plain",
-    "watchdog",
-  ]
-}
-# 統合テストの HTTP/1.1 リクエスト送信とレスポンス解析
-shiguredo_http11 = "2026.6"
-# 統合テストの非同期 TCP 通信とランタイム
-tokio = {
-  version = "1.54",
-  features = [
-    "io-util",
-    "macros",
-    "net",
-    "rt-multi-thread",
-  ]
-}
+[workspace.dependencies]
+# このリポジトリ内のクレート
+shiguredo_s3 = { path = "s3", version = "2026.1.0-canary.7" }
+shiguredo_s3_crc = { path = "s3-crc", version = "2026.1.0-canary.7" }
+shiguredo_tokio_s3 = { path = "tokio-s3", version = "2026.1.0-canary.7" }

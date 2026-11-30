@@ -31,6 +31,18 @@ Please read <https://github.com/shiguredo/oss> before use.
 
 依存を最小限に抑えた Sans I/O な Rust 向け Amazon S3 クライアントライブラリです。
 
+このリポジトリは 3 つのクレートで構成されています。
+
+| クレート | 役割 |
+|---|---|
+| `shiguredo_s3` | リクエスト構築、SigV4 署名、XML 解析、チェックサム計算を行う Sans I/O コア |
+| `shiguredo_s3_crc` | CRC-32 / CRC-32C / CRC-64/NVME の計算 |
+| `shiguredo_tokio_s3` | Tokio ベースの Amazon S3 クライアント |
+
+`shiguredo_s3` はソケット I/O を行いません。すぐに使えるクライアントが必要な場合は
+`shiguredo_tokio_s3` を使用してください。`shiguredo_tokio_s3` は `shiguredo_s3` の型を
+re-export しないため、両方のクレートを直接利用します。
+
 ## 特徴
 
 - [aws-sdk-rust](https://github.com/awslabs/aws-sdk-rust) スタイルの Fluent Builder API
@@ -57,11 +69,9 @@ aws-lc-rs を使用します。
 shiguredo_s3 = "<version>"
 ```
 
-rustls の暗号バックエンドも aws-lc-rs に統一すると、暗号実装を 1 つにできます。
-
 ### チェックサム計算 (CRC32 / CRC32C / CRC64NVME)
 
-- crc-fast を使用
+- shiguredo_s3_crc を使用
 
 ### その他
 
@@ -505,116 +515,18 @@ let config = Config::builder()
 let client = Client::from_conf(config);
 ```
 
-## サンプル (tokio + rustls + shiguredo_http11)
+## I/O 層
 
-[examples/s3cli/](examples/s3cli/) に tokio + rustls + shiguredo_http11 を使った
-aws s3 互換の CLI ツールの実装があります。
-Sans I/O ライブラリの具体的な利用方法の参考にしてください。
-
-### S3Request のエンコード
-
-`S3Request` は HTTP メソッド、URI、ヘッダー、ボディを持つ構造体です。
-これを shiguredo_http11 の `Request` に変換して HTTP/1.1 バイト列にエンコードします。
-
-```rust
-fn encode_request(s3_request: &S3Request) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-    let mut request = shiguredo_http11::Request::new(&s3_request.method, &s3_request.uri);
-    for (name, value) in &s3_request.headers {
-        request.add_header(name, value);
-    }
-    if !s3_request.body.is_empty() {
-        request.body = s3_request.body.clone();
-    }
-    Ok(request.try_encode()?)
-}
-```
-
-### S3Response への変換
-
-HTTP レスポンスを受信したら、shiguredo_http11 の `ResponseDecoder` でデコードし、
-`S3Response` に変換します。
-
-```rust
-fn into_s3_response(response: shiguredo_http11::Response) -> S3Response {
-    S3Response {
-        status_code: response.status_code,
-        headers: response.headers,
-        body: response.body,
-    }
-}
-```
-
-### HTTP 通信 (execute 関数)
-
-`S3Request` の接続情報 (`host`, `port`, `https`) を使って TCP 接続を行い、
-`https` フラグに応じて TLS をかぶせます。
-
-```rust
-async fn execute(
-    tls_config: &Arc<rustls::ClientConfig>,
-    s3_request: S3Request,
-) -> Result<S3Response, Box<dyn std::error::Error + Send + Sync>> {
-    let addr = format!("{}:{}", s3_request.host, s3_request.port);
-    let tcp = tokio::net::TcpStream::connect(&addr).await?;
-
-    // S3Request を HTTP/1.1 バイト列にエンコードする
-    let encoded = encode_request(&s3_request)?;
-
-    // HEAD リクエストはレスポンスにボディがない
-    let mut decoder = shiguredo_http11::ResponseDecoder::new();
-    if s3_request.expect_no_body {
-        decoder.set_expect_no_body(true);
-    }
-
-    if s3_request.https {
-        // HTTPS: TLS 接続
-        let server_name = rustls::pki_types::ServerName::try_from(s3_request.host.clone())?;
-        let connector = tokio_rustls::TlsConnector::from(Arc::clone(tls_config));
-        let mut tls = connector.connect(server_name, tcp).await?;
-        tls.write_all(&encoded).await?;
-        read_response(&mut tls, &mut decoder).await
-    } else {
-        // HTTP: 平文 TCP 接続
-        let (mut reader, mut writer) = tokio::io::split(tcp);
-        writer.write_all(&encoded).await?;
-        read_response(&mut reader, &mut decoder).await
-    }
-}
-```
-
-### レスポンスの読み取り
-
-ストリームからレスポンスを読み取り、`ResponseDecoder` でデコードして `S3Response` に変換します。
-
-```rust
-async fn read_response<R: tokio::io::AsyncReadExt + Unpin>(
-    reader: &mut R,
-    decoder: &mut shiguredo_http11::ResponseDecoder,
-) -> Result<S3Response, Box<dyn std::error::Error + Send + Sync>> {
-    let mut buf = [0u8; 8192];
-    loop {
-        let n = reader.read(&mut buf).await?;
-        if n == 0 {
-            decoder.mark_eof();
-            if let Some(response) = decoder.decode()? {
-                return Ok(into_s3_response(response));
-            }
-            return Err("unexpected EOF".into());
-        }
-        decoder.feed(&buf[..n])?;
-        if let Some(response) = decoder.decode()? {
-            return Ok(into_s3_response(response));
-        }
-    }
-}
-```
+すぐに使える I/O 層は `shiguredo_tokio_s3` を使用してください。
+Sans I/O の型を使って独自の I/O を実装する場合の境界は
+[docs/SANS_IO.md](docs/SANS_IO.md) を参照してください。
 
 ## ライセンス
 
 Apache License 2.0
 
 ```text
-Copyright 2026-2026, Shiguredo Inc.
+Copyright 2026 Shiguredo Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

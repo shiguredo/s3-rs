@@ -1,19 +1,15 @@
 # s3cli
 
-shiguredo_s3 の Sans I/O API を使った aws s3 互換の CLI ツールです。
-
-I/O 層の実装に tokio + rustls + shiguredo_http11 を使用しています。
+shiguredo_s3 の Sans I/O API と shiguredo_tokio_s3 の I/O 層を使った
+aws s3 互換の CLI ツールです。
 
 ## 依存ライブラリ
 
 | ライブラリ | 用途 |
 |---|---|
 | shiguredo_s3 | S3 API (Sans I/O) |
-| shiguredo_http11 | HTTP/1.1 リクエストのエンコード / レスポンスのデコード |
-| tokio | 非同期ランタイム、TCP 通信、ファイル I/O |
-| rustls | TLS |
-| tokio-rustls | tokio + rustls の統合 |
-| rustls-platform-verifier | OS のルート証明書を使った証明書検証 |
+| shiguredo_tokio_s3 | Tokio + rustls + shiguredo_http11 による I/O 層 |
+| tokio | 非同期ランタイム、ファイル I/O |
 | noargs | コマンドライン引数パーサ |
 
 ## サブコマンド
@@ -35,6 +31,7 @@ I/O 層の実装に tokio + rustls + shiguredo_http11 を使用しています�
 | `AWS_DEFAULT_REGION` | リージョン (デフォルト: `ap-northeast-1`) |
 | `AWS_ENDPOINT_URL_S3` | カスタムエンドポイント |
 | `S3CLI_PATH_STYLE` | `1` でパススタイルアクセスを有効化 |
+| `S3CLI_IGNORE_CERT_CHECK` | `1` で TLS 証明書の検証を無効化 (テスト環境向け) |
 
 ## 使い方
 
@@ -63,8 +60,8 @@ s3cli presign s3://my-bucket/path/to/file.txt --expires-in 3600
 
 ## 特徴
 
-- 8 MB 以上のファイルは自動的にマルチパートアップロードを使用する
-- マルチパートアップロードは Semaphore + JoinSet による並行アップロード (デフォルト 8 並行)
+- 16 MB を超えるファイルは自動的にマルチパートアップロードを使用する
+- マルチパートアップロードは Semaphore + JoinSet による並行アップロード (デフォルト 12 並行)
 - アップロード失敗時は AbortMultipartUpload で中止する
 - 再帰操作は ListObjectsV2 のページネーションに対応
 - 再帰削除は DeleteObjects で 1000 件ずつ一括削除する

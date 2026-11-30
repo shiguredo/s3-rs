@@ -10,7 +10,6 @@
 
 ## ルール
 
-- この指示がなくなるまでは WebAssembly 対応をしないこと
 - この指示がなくなるまでは変更履歴を `CHANGES.md` に残さないこと
 - 利用者が aws-sdk-rust へ移行する際に違和感を感じないように、aws-sdk-rust スタイルの API を提供すること
 - Issue には必ず AWS S3 API Reference の URL を追加すること

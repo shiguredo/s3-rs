@@ -6,6 +6,11 @@ rust-version = "1.95"
 publish = false
 
 [dev-dependencies]
+# チェックサム値の Base64 エンコード
+base64ct = "1.8"
 # Property-Based Testing (noprop)
 noprop = "0.2"
-shiguredo_s3 = { path = ".." }
+# Sans I/O コアクレート
+shiguredo_s3 = { workspace = true }
+# CRC クレート
+shiguredo_s3_crc = { workspace = true }
