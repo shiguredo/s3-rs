@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-analytics-configuration
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -17,9 +18,9 @@ GetBucketAnalyticsConfiguration、PutBucketAnalyticsConfiguration、DeleteBucket
 
 ## 設計方針
 
-- Id、Filter、StorageClassAnalysis、DataExport、S3BucketDestination などを aws-sdk-rust の型に合わせる。
+- `AnalyticsConfiguration`、`AnalyticsFilter`、`StorageClassAnalysis`、`StorageClassAnalysisDataExport`、`AnalyticsExportDestination`、`AnalyticsS3BucketDestination` などを aws-sdk-rust の型に合わせる。
 - Get / Put / Delete / List の query、path、XML、pagination token をそれぞれ実装する。
-- unknown XML 要素を既存の non-exhaustive 方針で安全に扱う。
+- 未知の XML 要素は既存のパース方針どおり読み飛ばし、未知の列挙値は `Unknown(String)` で保持する。
 
 ## 完了条件
 
@@ -31,15 +32,15 @@ GetBucketAnalyticsConfiguration、PutBucketAnalyticsConfiguration、DeleteBucket
 
 - GetBucketAnalyticsConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketAnalyticsConfiguration.html
 
-> Returns the configuration of the analytics filter, data export, and storage class analysis for the specified bucket.
+> This implementation of the GET action returns an analytics configuration (identified by the analytics configuration ID) from the bucket.
 
 - PutBucketAnalyticsConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAnalyticsConfiguration.html
 
-> Sets an analytics configuration for the bucket.
+> Sets an analytics configuration for the bucket (specified by the analytics configuration ID).
 
 - DeleteBucketAnalyticsConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketAnalyticsConfiguration.html
 
-> Deletes an analytics configuration for the bucket.
+> Deletes an analytics configuration for the bucket (specified by the analytics configuration ID).
 
 - ListBucketAnalyticsConfigurations: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListBucketAnalyticsConfigurations.html
 
