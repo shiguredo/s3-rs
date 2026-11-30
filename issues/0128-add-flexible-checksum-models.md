@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-flexible-checksum-models
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -13,7 +14,7 @@ Flexible Checksums の入力・出力・multipart model に残る差分を解消
 
 ## 現状
 
-src/checksum.rs の自動 header 名解決と checksum 計算は CRC32、CRC32C、CRC64NVME、SHA1、SHA256 に限られる。src/types.rs と各 parse_response には、以下の残件がある。
+src/checksum.rs の自動 header 名解決と checksum 計算は CRC32、CRC32C、CRC64NVME、SHA1、SHA256 に限られる。src/types/output.rs、src/types/model.rs、src/types/enums.rs と各 parse_response には、以下の残件がある。
 
 - GetObjectOutput、HeadObjectOutput、PutObjectOutput、UploadPartOutput、CompleteMultipartUploadOutput の拡張 checksum output
 - CreateMultipartUploadOutput、ListPartsOutput の checksum_algorithm / checksum_type
@@ -53,4 +54,4 @@ PutObject と UploadPart の個別 checksum setter 自体は存在するため�
 
 - GetObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html
 
-> If you request checksum mode, you must have the kms:Decrypt permission.
+> To retrieve the checksum, this mode must be enabled.
