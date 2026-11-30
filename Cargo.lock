@@ -1151,7 +1151,7 @@ checksum = "521929c2893005420ccee04aada685000c967cbcae36cd46117b40bf5495e5ab"
 
 [[package]]
 name = "shiguredo_s3"
-version = "2026.1.0-canary.8"
+version = "2026.1.0-canary.9"
 dependencies = [
  "aws-lc-rs",
  "base64ct",
@@ -1162,7 +1162,7 @@ dependencies = [
 
 [[package]]
 name = "shiguredo_s3_crc"
-version = "2026.1.0-canary.8"
+version = "2026.1.0-canary.9"
 dependencies = [
  "crc-fast",
  "criterion",
@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "shiguredo_tokio_s3"
-version = "2026.1.0-canary.8"
+version = "2026.1.0-canary.9"
 dependencies = [
  "rcgen",
  "rustls",
