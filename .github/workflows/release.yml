@@ -122,7 +122,9 @@ jobs:
             version="$(cargo metadata --no-deps --format-version 1 \
               | jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version')"
 
-            if cargo info "${name}@${version}" >/dev/null 2>&1; then
+            # cargo info は workspace 内で実行すると path 依存のローカル
+            # クレートを解決してしまうため、workspace 外で実行する。
+            if (cd /tmp && cargo info "${name}@${version}" >/dev/null 2>&1); then
               echo "${name} ${version} is already published"
               return 0
             fi
@@ -131,7 +133,7 @@ jobs:
             cargo publish -p "$name"
 
             for _ in $(seq 1 30); do
-              if cargo info "${name}@${version}" >/dev/null 2>&1; then
+              if (cd /tmp && cargo info "${name}@${version}" >/dev/null 2>&1); then
                 echo "${name} ${version} is available on crates.io"
                 return 0
               fi
