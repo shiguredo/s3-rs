@@ -31,7 +31,7 @@ Please read <https://github.com/shiguredo/oss> before use.
 
 依存を最小限に抑えた Sans I/O な Rust 向け Amazon S3 クライアントライブラリです。
 
-このリポジトリは 3 つのクレートで構成されています。
+このリポジトリは 3 つの公開クレートと、CLI ツール `s3cli` で構成されています。
 
 | クレート | 役割 |
 |---|---|
@@ -520,6 +520,17 @@ let client = Client::from_conf(config);
 すぐに使える I/O 層は `shiguredo_tokio_s3` を使用してください。
 Sans I/O の型を使って独自の I/O を実装する場合の境界は
 [docs/SANS_IO.md](docs/SANS_IO.md) を参照してください。
+
+## s3cli
+
+`s3cli` は `shiguredo_tokio_s3` を使った aws s3 互換の CLI ツールです。
+クレートとして公開せず、リポジトリから直接ビルドして利用します。
+
+```sh
+cargo install --path s3cli
+```
+
+使い方は [s3cli/README.md](s3cli/README.md) を参照してください。
 
 ## ライセンス
 

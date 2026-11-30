@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["examples/s3cli", "pbt", "s3", "s3-crc", "tokio-s3"]
+members = ["pbt", "s3", "s3-crc", "s3cli", "tokio-s3"]
 exclude = ["fuzz"]
 
 [workspace.package]
