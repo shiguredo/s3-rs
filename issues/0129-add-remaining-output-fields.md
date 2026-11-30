@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-remaining-output-fields
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -15,8 +16,8 @@
 
 過去の output 拡張 issue で主要フィールドは追加されたが、現在も以下が不足している。
 
-- GetObjectOutput: content_range、expires_string、missing_meta、object lock 3 項目
-- HeadObjectOutput: archive_status、content_range、delete_marker、expires_string、missing_meta、object lock 3 項目、tag_count
+- GetObjectOutput: content_range、expires_string、missing_meta、object lock 6 項目
+- HeadObjectOutput: archive_status、content_range、delete_marker、expires_string、missing_meta、object lock 6 項目、tag_count
 - PutObjectOutput: size、ssekms_encryption_context
 - CreateBucketOutput: bucket_arn
 - CreateMultipartUploadOutput: abort_date、abort_rule_id、SSE / KMS 関連、bucket_key_enabled
@@ -45,7 +46,7 @@ checksum fields と CopyPartResult の checksum は Flexible Checksum issue で�
 
 - GetObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html
 
-> If the object is stored in Amazon S3, the response includes the object's metadata.
+> Retrieves an object from Amazon S3.
 
 - HeadObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html
 
@@ -57,7 +58,7 @@ checksum fields と CopyPartResult の checksum は Flexible Checksum issue で�
 
 - UploadPartCopy: https://docs.aws.amazon.com/AmazonS3/latest/API/API_UploadPartCopy.html
 
-> Uploads a part by copying data from an existing object as the data source.
+> Uploads a part by copying data from an existing object as data source.
 
 - ListParts: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListParts.html
 
