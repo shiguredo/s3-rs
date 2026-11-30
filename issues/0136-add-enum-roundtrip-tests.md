@@ -5,19 +5,20 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-enum-roundtrip-tests
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 
 ## 目的
 
-`src/types/enums.rs` の enum 型の変換ロジック (`as_str()` / `From<&str>` / `FromStr` / `Unknown(String)` 保持) に単体テストがなく、変換が壊れても検出できない。往復変換を単体テストで固定する。
+`src/types/enums.rs` の enum 型の変換ロジック (`as_str()` / `From<&str>` / `FromStr` / `Unknown(String)` 保持) は `ChecksumAlgorithm` の `From<&str>` 以外に単体テストがなく、変換が壊れても検出できない。往復変換を単体テストで固定する。
 
 ## 現状
 
-`src/types/enums.rs` の以下の enum にテストがない:
+`src/types/enums.rs` の以下の enum に直接のテストがない（`ChecksumAlgorithm` は `From<&str>` の部分テストのみ `src/checksum.rs` に存在する）:
 
 - 8 enum (`ChecksumAlgorithm` / `ChecksumMode` / `ServerSideEncryption` / `ObjectCannedAcl` / `StorageClass` / `MetadataDirective` / `TaggingDirective` / `EncodingType`): `as_str()` / `From<&str>` / `Display` を実装し、未知の値は `Unknown(String)` に保持する
 - `ExpirationStatus`: 方針の例外として `FromStr` を実装し (Unknown variant なし)、不明な値は `Error::InvalidResponse` を返す
 
-分割前の `src/types.rs` にもテストは存在しなかったため回帰ではないが、`#[non_exhaustive]` + `Unknown(String)` を持つ複雑な変換のため、回帰検知の価値が高い。
+分割前の `src/types.rs` にもテストは存在しなかったため回帰ではないが、`Unknown(String)` を持つ複雑な変換のため、回帰検知の価値が高い。
 
 ## 設計方針
 
