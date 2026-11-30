@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-operation-specific-input-fields
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -15,6 +16,9 @@
 
 expected_bucket_owner と request_payer は既存の共通対応 issue、checksum 個別項目は別の checksum issue、HeadObject の response_* は専用 issue で扱う。それ以外にも以下の入力項目が不足している。
 
+- `sse_customer_key_md5` と `copy_source_sse_customer_key_md5` は `sse_customer_key` から自動計算して送出済みのため、不足しているのは明示指定用の setter のみ
+- `content_md5` は XML ボディを持つ API では自動計算して送出済みのため、不足しているのは明示指定用の setter のみ（PutObject / UploadPart は自動送出も未実装）
+
 - PutObject: bucket_key_enabled、grant_*、object lock 3 項目、sse_customer_key_md5、ssekms_encryption_context、website_redirect_location、write_offset_bytes、content_md5
 - CopyObject: annotation_directive、bucket_key_enabled、copy_source_sse_customer_key_md5、grant_*、if_match、if_none_match、object lock 3 項目、sse_customer_key_md5、ssekms_encryption_context、website_redirect_location
 - CreateBucket: bucket_namespace、grant_*、object_lock_enabled_for_bucket、object_ownership
@@ -23,7 +27,7 @@ expected_bucket_owner と request_payer は既存の共通対応 issue、checksu
 - DeleteObjects: mfa、bypass_governance_retention
 - UploadPart: content_md5、sse_customer_key_md5
 - UploadPartCopy: copy_source_sse_customer_key_md5、sse_customer_key_md5
-- CompleteMultipartUpload: checksum_type、mpu_object_size、sse_customer_key_md5、top-level checksum 以外の不足項目
+- CompleteMultipartUpload: checksum_type、mpu_object_size、sse_customer_key_md5
 - AbortMultipartUpload: if_match_initiated_time
 - ListParts: sse_customer_key_md5
 - ListObjectVersions: optional_object_attributes
@@ -53,7 +57,7 @@ expected_bucket_owner と request_payer は既存の共通対応 issue、checksu
 
 - PutObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html
 
-> You can use the PutObject action to add an object to a bucket.
+> Adds an object to a bucket.
 
 - CopyObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CopyObject.html
 
@@ -61,7 +65,7 @@ expected_bucket_owner と request_payer は既存の共通対応 issue、checksu
 
 - DeleteObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObject.html
 
-> Removes the null version (if there is one) of an object and inserts a delete marker.
+> Removes an object from a bucket. The behavior depends on the bucket's versioning state:
 
 - CompleteMultipartUpload: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CompleteMultipartUpload.html
 
@@ -69,4 +73,4 @@ expected_bucket_owner と request_payer は既存の共通対応 issue、checksu
 
 - ListObjectsV2: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html
 
-> Returns some or all (up to 1,000) of the objects in a bucket.
+> Returns some or all (up to 1,000) of the objects in a bucket with each request.
