@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-intelligent-tiering-configuration
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -17,7 +18,7 @@ GetBucketIntelligentTieringConfiguration、PutBucketIntelligentTieringConfigurat
 
 ## 設計方針
 
-- IntelligentTieringConfiguration、Tiering、Filter などを aws-sdk-rust の型に合わせる。
+- `IntelligentTieringConfiguration`、`IntelligentTieringFilter`、`Tiering`、`IntelligentTieringStatus`、`IntelligentTieringAccessTier` などを aws-sdk-rust の型に合わせる。
 - configuration id、status、tiering、filter、continuation token を仕様どおりに扱う。
 - XML の未知要素と複数 tiering を既存のパース方針で処理する。
 
@@ -31,16 +32,16 @@ GetBucketIntelligentTieringConfiguration、PutBucketIntelligentTieringConfigurat
 
 - GetBucketIntelligentTieringConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketIntelligentTieringConfiguration.html
 
-> Returns the configuration for an Amazon S3 bucket's intelligent-tiering configuration.
+> Gets the S3 Intelligent-Tiering configuration from the specified bucket.
 
 - PutBucketIntelligentTieringConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketIntelligentTieringConfiguration.html
 
-> Puts a new configuration in place or updates an existing configuration for Amazon S3 Intelligent-Tiering.
+> Puts a S3 Intelligent-Tiering configuration to the specified bucket. You can have up to 1,000 S3 Intelligent-Tiering configurations per bucket.
 
 - DeleteBucketIntelligentTieringConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketIntelligentTieringConfiguration.html
 
-> Deletes the specified configuration from the bucket.
+> Deletes the S3 Intelligent-Tiering configuration from the specified bucket.
 
 - ListBucketIntelligentTieringConfigurations: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListBucketIntelligentTieringConfigurations.html
 
-> Lists the S3 Intelligent-Tiering configurations for a bucket.
+> Lists the S3 Intelligent-Tiering configuration from the specified bucket.
