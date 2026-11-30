@@ -7,6 +7,7 @@
 mod client;
 mod config;
 mod error;
+pub mod multipart;
 mod pool;
 mod retry;
 mod stream;

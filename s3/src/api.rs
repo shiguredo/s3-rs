@@ -317,6 +317,7 @@ pub(crate) fn build_streaming_request(
     method: &str,
     bucket: &str,
     key: &str,
+    query_params: Option<&[(&str, &str)]>,
     extra_headers: &[(&str, &str)],
     content_length: u64,
     checksum: Option<ChecksumAlgorithm>,
@@ -341,6 +342,9 @@ pub(crate) fn build_streaming_request(
 
     let host = host_for_bucket(config, bucket);
     let path = path_for_key(config, bucket, key);
+    let canonical_query_string = query_params
+        .map(build_canonical_query_string)
+        .unwrap_or_default();
     let datetime = UtcDateTime::from_system_time(now)?;
     let amz_date = datetime.iso8601();
     let date_stamp = datetime.date_stamp();
@@ -393,7 +397,7 @@ pub(crate) fn build_streaming_request(
         credentials: config.credentials,
         method,
         canonical_uri: &path,
-        canonical_query_string: "",
+        canonical_query_string: &canonical_query_string,
         headers: &headers_for_signing,
         payload_hash,
         datetime: &datetime,
@@ -443,9 +447,15 @@ pub(crate) fn build_streaming_request(
     }
     headers.push(("Authorization".to_string(), authorization));
 
+    let uri = if canonical_query_string.is_empty() {
+        path
+    } else {
+        format!("{path}?{canonical_query_string}")
+    };
+
     Ok(S3Request {
         method: method.to_string(),
-        uri: path,
+        uri,
         headers,
         body: RequestBody::Stream(Box::new(body)),
         host: extract_connect_host(&host),
@@ -577,6 +587,7 @@ mod sans_io_tests {
             "PUT",
             "examplebucket",
             "chunkObject.txt",
+            None,
             &[("x-amz-storage-class", "REDUCED_REDUNDANCY")],
             66_560,
             None,

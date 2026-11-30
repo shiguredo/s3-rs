@@ -43,6 +43,7 @@ use shiguredo_s3::types::{
     ServerSideEncryptionByDefault, ServerSideEncryptionConfiguration, ServerSideEncryptionRule,
     Tag, Tagging,
 };
+use shiguredo_tokio_s3::multipart::MultipartUploadOptions;
 
 // -------------------------------------------------------
 // テスト用定数
@@ -537,6 +538,147 @@ async fn test_delete_objects() {
     )
     .await;
     assert!(output.contents.is_none());
+}
+
+/// 高水準マルチパートアップロードを検証する
+///
+/// ## 検証項目
+/// - AsyncRead から読み込んで複数パートへ分割できる
+/// - パートを並行アップロードして完了できる
+/// - GetObject で元データと同じボディを取得できる
+#[tokio::test]
+async fn test_multipart_upload_high_level() {
+    let (_container, port) = start_rustfs().await;
+    let client = build_client(port, ACCESS_KEY, SECRET_KEY);
+    let transport = build_transport(port, ACCESS_KEY, SECRET_KEY);
+    let bucket = "test-multipart-high-level";
+    let key = "high-level.bin";
+
+    let request = client
+        .create_bucket()
+        .bucket(bucket)
+        .build_request(now())
+        .expect("リクエストの構築に成功すること");
+    send(
+        request,
+        shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
+    )
+    .await;
+
+    let data = vec![0x33; 9 * 1024 * 1024];
+    let mut reader = data.as_slice();
+    let options = MultipartUploadOptions::new()
+        .part_size(5 * 1024 * 1024)
+        .concurrency(3)
+        .content_type("application/octet-stream");
+    let output = transport
+        .upload_multipart(bucket, key, &mut reader, data.len() as u64, &options)
+        .await
+        .expect("高水準マルチパートアップロードに成功すること");
+    assert!(output.e_tag.is_some());
+
+    let request = client
+        .get_object()
+        .bucket(bucket)
+        .key(key)
+        .build_request(now())
+        .expect("リクエストの構築に成功すること");
+    let output = send(
+        request,
+        shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
+    )
+    .await;
+    assert_eq!(output.body, data);
+}
+
+/// UploadPart のストリーミング送信を検証する
+///
+/// ## 検証項目
+/// - UploadPart にストリーミングボディを指定できる
+/// - CompleteMultipartUpload で結合できる
+/// - GetObject で元データと同じボディを取得できる
+#[tokio::test]
+async fn test_multipart_upload_with_streaming_part() {
+    let (_container, port) = start_rustfs().await;
+    let client = build_client(port, ACCESS_KEY, SECRET_KEY);
+    let bucket = "test-multipart-streaming";
+    let key = "streaming.bin";
+
+    let request = client
+        .create_bucket()
+        .bucket(bucket)
+        .build_request(now())
+        .expect("リクエストの構築に成功すること");
+    send(
+        request,
+        shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
+    )
+    .await;
+
+    let request = client
+        .create_multipart_upload()
+        .bucket(bucket)
+        .key(key)
+        .build_request(now())
+        .expect("リクエストの構築に成功すること");
+    let create_output = send(
+        request,
+        shiguredo_s3::api::CreateMultipartUploadFluentBuilder::parse_response,
+    )
+    .await;
+    let upload_id = create_output.upload_id.expect("upload_id が返ること");
+
+    let data = vec![0x5a; 5 * 1024 * 1024];
+    let mut reader = data.as_slice();
+    let request = client
+        .upload_part()
+        .bucket(bucket)
+        .key(key)
+        .upload_id(&upload_id)
+        .part_number(1)
+        .stream(data.len() as u64)
+        .build_request(now())
+        .expect("ストリーミングリクエストの構築に成功すること");
+    let response = execute_streaming(request, &mut reader).await;
+    let part_output = shiguredo_s3::api::UploadPartFluentBuilder::parse_response(&response)
+        .expect("UploadPart のレスポンス解析に成功すること");
+
+    let request = client
+        .complete_multipart_upload()
+        .bucket(bucket)
+        .key(key)
+        .upload_id(&upload_id)
+        .multipart_upload(CompletedMultipartUpload {
+            parts: Some(vec![CompletedPart {
+                e_tag: part_output.e_tag,
+                part_number: Some(1),
+                checksum_crc32: None,
+                checksum_crc32_c: None,
+                checksum_crc64_nvme: None,
+                checksum_sha1: None,
+                checksum_sha256: None,
+            }]),
+        })
+        .build_request(now())
+        .expect("リクエストの構築に成功すること");
+    send(
+        request,
+        shiguredo_s3::api::CompleteMultipartUploadFluentBuilder::parse_response,
+    )
+    .await;
+
+    let request = client
+        .get_object()
+        .bucket(bucket)
+        .key(key)
+        .build_request(now())
+        .expect("リクエストの構築に成功すること");
+    let output = send(
+        request,
+        shiguredo_s3::api::GetObjectFluentBuilder::parse_response,
+    )
+    .await;
+    assert_eq!(output.body, data);
 }
 
 /// マルチパートアップロードの完全なフローを検証する

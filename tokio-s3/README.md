@@ -35,7 +35,10 @@ Tokio ベースの Amazon S3 クライアントです。`shiguredo_s3` の Sans 
 - 接続タイムアウトとリクエストタイムアウト
 - バッファ済みボディの送受信
 - `PutObject` の aws-chunked ストリーミング送信
+- `UploadPart` の aws-chunked ストリーミング送信
 - `GetObject` のストリーミング受信
+- `AsyncRead` からの高水準マルチパートアップロード
+- カスタム CA による TLS 検証
 - テスト環境向けの証明書検証無効化
 
 ## 依存ライブラリ
@@ -44,6 +47,7 @@ Tokio ベースの Amazon S3 クライアントです。`shiguredo_s3` の Sans 
 - `tokio`: 非同期 I/O とタイマー
 - `rustls` / `tokio-rustls`: TLS
 - `rustls-platform-verifier`: OS の証明書ストアを使った証明書検証
+- `rustls-pemfile`: カスタム CA の PEM パース
 - `shiguredo_http11`: HTTP/1.1 のエンコードとデコード
 
 開発時には統合テスト用に `shiguredo_container` を使います。
@@ -156,10 +160,73 @@ tokio::io::copy(&mut response.body, &mut file).await?;
 レスポンスの接続は `GetObjectStream` を最後まで読むとプールへ返却します。
 途中で破棄した場合は接続を破棄します。
 
+### マルチパートアップロード
+
+`Client::upload_multipart` は `AsyncRead` からデータを読み込み、パート分割、
+並列送信、完了、失敗時の中断までを実行します。
+
+```rust
+use shiguredo_tokio_s3::multipart::MultipartUploadOptions;
+
+let mut file = tokio::fs::File::open("large.bin").await?;
+let content_length = file.metadata().await?.len();
+let options = MultipartUploadOptions::new()
+    .part_size(16 * 1024 * 1024)
+    .concurrency(12)
+    .content_type("application/octet-stream");
+let output = client
+    .upload_multipart(
+        "examplebucket",
+        "large.bin",
+        &mut file,
+        content_length,
+        &options,
+    )
+    .await?;
+```
+
+各パートはアップロード前にメモリへ読み込むため、最大で
+`concurrency * part_size` 程度のメモリを使います。SSE やメタデータなど
+高度な設定が必要な場合は、低レベルの Fluent Builder を使ってください。
+
+### UploadPart のストリーミング
+
+低レベルの `UploadPart` もストリーミングに対応しています。
+
+```rust
+use std::time::SystemTime;
+
+let request = client
+    .core()
+    .upload_part()
+    .bucket("examplebucket")
+    .key("large.bin")
+    .upload_id("upload-id")
+    .part_number(1)
+    .stream(content_length)
+    .build_request(SystemTime::now())?;
+let response = client.execute_streaming(request, &mut reader).await?;
+```
+
 ### TLS
 
-通常は OS の証明書ストアを使ってサーバー証明書を検証します。テスト環境で
-自己署名証明書を使う場合だけ、証明書検証を無効化できます。
+通常は OS の証明書ストアを使ってサーバー証明書を検証します。独自 CA を
+使う場合は PEM 形式のルート証明書を設定できます。
+
+```rust
+use shiguredo_tokio_s3::{Config, TlsConfig};
+
+let ca_pem = std::fs::read("ca.pem")?;
+let config = Config::builder()
+    .s3(s3_config)
+    .tls(TlsConfig::new().root_certificates_pem(ca_pem))
+    .build()?;
+```
+
+カスタム CA を設定した場合は OS の証明書ストアではなく、指定した証明書を
+ルートとして検証します。クライアント証明書を使う mTLS は未対応です。
+
+テスト環境で自己署名証明書を使う場合だけ、証明書検証を無効化できます。
 
 ```rust
 use shiguredo_tokio_s3::{Config, TlsConfig};
@@ -195,10 +262,11 @@ let config = Config::builder()
 
 ## 現在の制限
 
-- リクエストはバッファ済みボディと `PutObject` のストリーミングに対応する
+- リクエストはバッファ済みボディと `PutObject` / `UploadPart` のストリーミングに対応する
 - レスポンスはバッファ済みと `GetObject` のストリーミングに対応する
 - バッファ済みリクエストは 429 / 5xx / 接続エラー / タイムアウトを再試行する
-- マルチパートアップロードの高水準 API は提供しない
+- クライアント証明書を使う mTLS は未対応
+- HTTP/2 は未対応
 
 ## 統合テスト
 

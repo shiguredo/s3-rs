@@ -572,6 +572,7 @@ impl<'a> PutObjectFluentBuilder<'a> {
                 "PUT",
                 bucket,
                 key,
+                None,
                 &extra_headers,
                 stream_content_length,
                 Some(checksum),

@@ -71,6 +71,30 @@ pub fn build_client(port: u16, access_key: &str, secret_key: &str) -> Client {
     Client::from_conf(config)
 }
 
+/// テスト用の Tokio トランスポートを構築する
+pub fn build_transport(port: u16, access_key: &str, secret_key: &str) -> Arc<TransportClient> {
+    let (scheme, host) = external_endpoint()
+        .map(|(scheme, host, _)| (scheme, host))
+        .unwrap_or_else(|| ("http", "127.0.0.1".to_string()));
+    let core_config = Config::builder()
+        .region("us-east-1")
+        .credentials_provider(Credentials::new(access_key, secret_key, None, None, "test"))
+        .endpoint(format!("{scheme}://{host}:{port}"))
+        .force_path_style(true)
+        .build()
+        .expect("テスト用のコア設定の構築に成功すること");
+    let config = TransportConfig::builder()
+        .s3(core_config)
+        .ignore_cert_check(true)
+        .connect_timeout(Duration::from_secs(10))
+        .request_timeout(Duration::from_secs(300))
+        .build()
+        .expect("テスト用のトランスポート設定の構築に成功すること");
+    Arc::new(
+        TransportClient::from_conf(config).expect("テスト用トランスポートの構築に成功すること"),
+    )
+}
+
 /// 接続先ごとに `shiguredo_tokio_s3::Client` をキャッシュする
 ///
 /// 統合テストはコンテナごとにポートが変わるため、接続先をキーにする。
@@ -117,6 +141,18 @@ pub async fn execute(s3_request: S3Request) -> S3Response {
         .execute(s3_request)
         .await
         .expect("HTTP リクエストの送信に成功すること")
+}
+
+/// ストリーミングボディ付きの S3Request を送信して S3Response を返す
+pub async fn execute_streaming<R: tokio::io::AsyncRead + Unpin>(
+    s3_request: S3Request,
+    reader: &mut R,
+) -> S3Response {
+    let transport = transport_for(&s3_request);
+    transport
+        .execute_streaming(s3_request, reader)
+        .await
+        .expect("ストリーミング HTTP リクエストの送信に成功すること")
 }
 
 /// build_request + execute + parse_response をまとめた便利関数

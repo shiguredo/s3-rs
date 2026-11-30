@@ -28,6 +28,7 @@ jobs:
       - run: cargo test -p pbt
       - run: cargo test -p shiguredo_s3_crc
       - run: cargo test -p shiguredo_s3 --tests
+      - run: cargo test -p shiguredo_tokio_s3 --test tls_custom_ca
 
   integration:
     name: Integration

@@ -15,10 +15,12 @@ const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// TLS の設定
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TlsConfig {
     /// 証明書の検証を無視する (テスト環境向け)
     pub(crate) ignore_cert_check: bool,
+    /// カスタム CA の PEM 証明書
+    pub(crate) root_certificates_pem: Option<Vec<u8>>,
 }
 
 impl TlsConfig {
@@ -36,6 +38,26 @@ impl TlsConfig {
     /// 証明書の検証を無視するかを返す
     pub fn is_ignore_cert_check(&self) -> bool {
         self.ignore_cert_check
+    }
+
+    /// カスタム CA の PEM 証明書を設定する
+    ///
+    /// 指定した場合は OS の証明書ストアではなく、この証明書をルートとして
+    /// サーバー証明書を検証する。`ignore_cert_check` が true の場合は無視される。
+    pub fn root_certificates_pem(mut self, pem: impl Into<Vec<u8>>) -> Self {
+        self.root_certificates_pem = Some(pem.into());
+        self
+    }
+
+    /// カスタム CA の PEM 証明書を設定する
+    pub fn set_root_certificates_pem(mut self, pem: Option<Vec<u8>>) -> Self {
+        self.root_certificates_pem = pem;
+        self
+    }
+
+    /// カスタム CA の PEM 証明書を返す
+    pub fn root_certificates_pem_ref(&self) -> Option<&[u8]> {
+        self.root_certificates_pem.as_deref()
     }
 }
 

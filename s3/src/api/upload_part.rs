@@ -21,6 +21,8 @@ pub struct UploadPartFluentBuilder<'a> {
     upload_id: Option<String>,
     part_number: Option<i32>,
     body: Option<Vec<u8>>,
+    /// ストリーミングボディのデコード後 Content-Length
+    stream_content_length: Option<u64>,
     checksum_algorithm: Option<ChecksumAlgorithm>,
     /// CRC32 チェックサム (Base64) - 個別指定
     checksum_crc32: Option<String>,
@@ -50,6 +52,7 @@ impl<'a> UploadPartFluentBuilder<'a> {
             upload_id: None,
             part_number: None,
             body: None,
+            stream_content_length: None,
             checksum_algorithm: None,
             checksum_crc32: None,
             checksum_crc32_c: None,
@@ -89,6 +92,21 @@ impl<'a> UploadPartFluentBuilder<'a> {
 
     pub fn body(mut self, body: Vec<u8>) -> Self {
         self.body = Some(body);
+        self
+    }
+
+    /// ボディをストリーミングで送信する
+    ///
+    /// `content_length` はエンコード前のボディ長。
+    /// 実際の送信には `shiguredo_tokio_s3::Client::execute_streaming` を使う。
+    pub fn stream(mut self, content_length: u64) -> Self {
+        self.stream_content_length = Some(content_length);
+        self
+    }
+
+    /// ストリーミングボディのデコード後 Content-Length を設定する
+    pub fn set_stream(mut self, content_length: Option<u64>) -> Self {
+        self.stream_content_length = content_length;
         self
     }
 
@@ -294,6 +312,53 @@ impl<'a> UploadPartFluentBuilder<'a> {
         }
 
         let any_individual = self.any_individual();
+
+        let mut computed_key_md5 = None;
+        super::add_sse_c_headers(
+            &mut extra_headers,
+            self.sse_customer_algorithm.as_deref(),
+            self.sse_customer_key.as_deref(),
+            &mut computed_key_md5,
+            false,
+        )?;
+
+        // ストリーミングボディでは個別チェックサムと明示的な Content-Length を
+        // 受け付けない。チェックサムは aws-chunked のトレーラーで送る。
+        if let Some(stream_content_length) = self.stream_content_length {
+            if any_individual {
+                return Err(Error::InvalidInput(
+                    "individual checksum fields are not supported with a streaming body"
+                        .to_string(),
+                ));
+            }
+            if self.content_length.is_some() {
+                return Err(Error::InvalidInput(
+                    "content_length must not be set with a streaming body".to_string(),
+                ));
+            }
+            let checksum = self
+                .checksum_algorithm
+                .clone()
+                .unwrap_or(ChecksumAlgorithm::Crc32);
+            if let Some(ref algorithm) = self.checksum_algorithm {
+                extra_headers.push(("x-amz-sdk-checksum-algorithm", algorithm.as_str()));
+            } else {
+                extra_headers.push(("x-amz-sdk-checksum-algorithm", "CRC32"));
+            }
+            return super::build_streaming_request(
+                &self.client.config_ref(),
+                "PUT",
+                bucket,
+                key,
+                Some(&query_params),
+                &extra_headers,
+                stream_content_length,
+                Some(checksum),
+                super::STREAMING_CHUNK_SIZE,
+                now,
+            );
+        }
+
         let computed_checksum_default;
         if any_individual {
             self.push_individual_checksum_headers(&mut extra_headers);
@@ -315,15 +380,6 @@ impl<'a> UploadPartFluentBuilder<'a> {
             computed_checksum_default = crate::checksum::compute_checksum(algorithm, body)?;
             extra_headers.push((header_name, &computed_checksum_default));
         }
-
-        let mut computed_key_md5 = None;
-        super::add_sse_c_headers(
-            &mut extra_headers,
-            self.sse_customer_algorithm.as_deref(),
-            self.sse_customer_key.as_deref(),
-            &mut computed_key_md5,
-            false,
-        )?;
 
         build_signed_request(
             &self.client.config_ref(),
@@ -445,5 +501,82 @@ impl<'a> UploadPartFluentBuilder<'a> {
             headers,
             body: Vec::new(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, UNIX_EPOCH};
+
+    use super::*;
+    use crate::request::RequestBody;
+    use crate::{Client, Config, Credentials};
+
+    /// テスト用のクライアントを作る
+    fn build_client() -> Client {
+        let config = Config::builder()
+            .region("us-east-1")
+            .credentials_provider(Credentials::new("access", "secret", None, None, "test"))
+            .endpoint("http://127.0.0.1:9000")
+            .force_path_style(true)
+            .build()
+            .expect("テスト用の設定の構築に成功すること");
+        Client::from_conf(config)
+    }
+
+    /// ストリーミング指定で aws-chunked のリクエストが構築されること
+    #[test]
+    fn test_stream_builds_chunked_request() {
+        let client = build_client();
+        let request = client
+            .upload_part()
+            .bucket("bucket")
+            .key("key")
+            .upload_id("upload-1")
+            .part_number(1)
+            .stream(9)
+            .build_request(UNIX_EPOCH + Duration::from_secs(1_369_353_600))
+            .expect("ストリーミングリクエストの構築に成功すること");
+
+        assert!(matches!(&request.body, RequestBody::Stream(_)));
+        assert_eq!(request.uri, "/bucket/key?partNumber=1&uploadId=upload-1");
+
+        let header = |name: &str| {
+            request
+                .headers
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value.as_str())
+        };
+        let encoded_length = match &request.body {
+            RequestBody::Stream(body) => body.encoded_content_length(),
+            _ => panic!("ストリーミングボディであること"),
+        };
+        let encoded_length_text = encoded_length.to_string();
+        assert_eq!(header("content-length"), Some(encoded_length_text.as_str()));
+        assert_eq!(header("x-amz-decoded-content-length"), Some("9"));
+        assert_eq!(
+            header("x-amz-content-sha256"),
+            Some("STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER")
+        );
+        assert_eq!(header("x-amz-trailer"), Some("x-amz-checksum-crc32"));
+        assert_eq!(header("x-amz-sdk-checksum-algorithm"), Some("CRC32"));
+    }
+
+    /// ストリーミング時に個別チェックサムを拒否すること
+    #[test]
+    fn test_stream_rejects_individual_checksum() {
+        let client = build_client();
+        let result = client
+            .upload_part()
+            .bucket("bucket")
+            .key("key")
+            .upload_id("upload-1")
+            .part_number(1)
+            .checksum_crc32("AAAAAA==")
+            .stream(9)
+            .build_request(UNIX_EPOCH + Duration::from_secs(1_369_353_600));
+
+        assert!(matches!(result, Err(Error::InvalidInput(_))));
     }
 }
