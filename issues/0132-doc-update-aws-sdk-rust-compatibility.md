@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/update-aws-sdk-rust-compatibility-docs
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -26,7 +27,7 @@ README.md は Presigned リクエスト対応を全オペレーションと記�
 
 ## 完了条件
 
-- docs/AWS_SDK_RUST.md の operation、input、output、presigned 対応表が現状と一致する。
+- docs/AWS_SDK_RUST.md の operation、input、output 対応表と README.md の presigned 対応表が現状と一致する。
 - README.md が実装範囲を過大に表現しない。
 - 文書中の未実装項目が今回の issue 一覧または既存 pending issue から追跡できる。
 
