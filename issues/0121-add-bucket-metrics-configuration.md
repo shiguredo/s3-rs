@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-bucket-metrics-configuration
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -17,8 +18,8 @@ GetBucketMetricsConfiguration、PutBucketMetricsConfiguration、DeleteBucketMetr
 
 ## 設計方針
 
-- MetricsConfiguration、Filter、TagFilter、And などを aws-sdk-rust の型に合わせる。
-- id、filter、prefix、tag、continuation token、truncated を仕様どおりに扱う。
+- `MetricsConfiguration`、`MetricsFilter`、`MetricsAndOperator`、`Tag` などを aws-sdk-rust の型に合わせる。
+- id、filter、prefix、tag、continuation token、is_truncated を仕様どおりに扱う。
 - XML の nested filter を既存の XML パース方針で処理する。
 
 ## 完了条件
@@ -31,15 +32,15 @@ GetBucketMetricsConfiguration、PutBucketMetricsConfiguration、DeleteBucketMetr
 
 - GetBucketMetricsConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketMetricsConfiguration.html
 
-> Returns a metrics configuration for the specified bucket.
+> Gets a metrics configuration (specified by the metrics configuration ID) from the bucket.
 
 - PutBucketMetricsConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketMetricsConfiguration.html
 
-> Sets a metrics configuration for the CloudWatch request metrics from an Amazon S3 bucket.
+> Sets a metrics configuration (specified by the metrics configuration ID) for the bucket.
 
 - DeleteBucketMetricsConfiguration: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketMetricsConfiguration.html
 
-> Deletes a metrics configuration from the CloudWatch request metrics for a bucket.
+> Deletes a metrics configuration for the Amazon CloudWatch request metrics (specified by the metrics configuration ID) from the bucket.
 
 - ListBucketMetricsConfigurations: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListBucketMetricsConfigurations.html
 
