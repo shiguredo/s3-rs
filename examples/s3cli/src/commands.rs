@@ -12,13 +12,10 @@ use std::sync::Arc;
 
 use crate::ops::{
     RecursiveUploadParams, copy_recursive, delete_recursive, download_file, download_recursive,
-    upload_file, upload_recursive,
+    upload_bytes, upload_file, upload_recursive,
 };
 use crate::params::UploadParams;
 use crate::transport::send;
-use crate::upload::{
-    DEFAULT_CONCURRENCY, MultipartUploadParams, UploadData, calculate_part_size, upload_multipart,
-};
 use crate::util::{
     build_client, human_readable_size, is_s3_uri, now, parse_filters, parse_s3_uri,
     resolve_content_type, should_include,
@@ -231,25 +228,19 @@ pub(crate) async fn cmd_cp(
                     body.reserve(size as usize);
                 }
                 tokio::io::AsyncReadExt::read_to_end(&mut tokio::io::stdin(), &mut body).await?;
-                let part_size = calculate_part_size(body.len());
-                let params = MultipartUploadParams {
-                    client: &client,
-                    transport: &transport,
-                    bucket: &bucket,
-                    key: &key,
-                    data: UploadData::Memory(&body),
-                    content_type: ct,
-                    part_size,
-                    concurrency: DEFAULT_CONCURRENCY,
-                    sse: &upload_params,
-                };
-                upload_multipart(&params).await?;
-                if !quiet {
-                    eprintln!("upload: (stdin) -> s3://{bucket}/{key}");
-                }
+                upload_bytes(
+                    &transport,
+                    &bucket,
+                    &key,
+                    &body,
+                    ct,
+                    &upload_params,
+                    quiet,
+                    dryrun,
+                )
+                .await?;
             } else if recursive {
                 upload_recursive(&RecursiveUploadParams {
-                    client: &client,
                     transport: &transport,
                     local_dir: &src,
                     bucket: &bucket,
@@ -267,7 +258,6 @@ pub(crate) async fn cmd_cp(
                 let file_ct =
                     resolve_content_type(content_type.as_deref(), &src, no_guess_mime_type);
                 upload_file(
-                    &client,
                     &transport,
                     &src,
                     &bucket,
@@ -410,7 +400,6 @@ pub(crate) async fn cmd_mv(
             let (bucket, key) = parse_s3_uri(&dst).ok_or("invalid S3 URI")?;
             if recursive {
                 upload_recursive(&RecursiveUploadParams {
-                    client: &client,
                     transport: &transport,
                     local_dir: &src,
                     bucket: &bucket,
@@ -430,7 +419,6 @@ pub(crate) async fn cmd_mv(
             } else {
                 let file_ct = resolve_content_type(None, &src, false);
                 upload_file(
-                    &client,
                     &transport,
                     &src,
                     &bucket,
@@ -1220,7 +1208,6 @@ pub(crate) async fn cmd_sync(
                 let local_path = format!("{src}/{relative}");
                 let ct = resolve_content_type(None, &local_path, false);
                 upload_file(
-                    &client,
                     &transport,
                     &local_path,
                     &bucket,

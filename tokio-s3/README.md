@@ -38,6 +38,7 @@ Tokio ベースの Amazon S3 クライアントです。`shiguredo_s3` の Sans 
 - `UploadPart` の aws-chunked ストリーミング送信
 - `GetObject` のストリーミング受信
 - `AsyncRead` からの高水準マルチパートアップロード
+- マルチパート API での SSE / ACL / メタデータ / ストレージクラス / チェックサム指定
 - カスタム CA による TLS 検証
 - テスト環境向けの証明書検証無効化
 
@@ -166,6 +167,7 @@ tokio::io::copy(&mut response.body, &mut file).await?;
 並列送信、完了、失敗時の中断までを実行します。
 
 ```rust
+use shiguredo_s3::{ChecksumAlgorithm, ServerSideEncryption};
 use shiguredo_tokio_s3::multipart::MultipartUploadOptions;
 
 let mut file = tokio::fs::File::open("large.bin").await?;
@@ -173,7 +175,11 @@ let content_length = file.metadata().await?.len();
 let options = MultipartUploadOptions::new()
     .part_size(16 * 1024 * 1024)
     .concurrency(12)
-    .content_type("application/octet-stream");
+    .content_type("application/octet-stream")
+    .metadata("foo", "bar")
+    .server_side_encryption(ServerSideEncryption::AwsKms)
+    .ssekms_key_id("kms-key-id")
+    .checksum_algorithm(ChecksumAlgorithm::Crc32);
 let output = client
     .upload_multipart(
         "examplebucket",
@@ -186,8 +192,8 @@ let output = client
 ```
 
 各パートはアップロード前にメモリへ読み込むため、最大で
-`concurrency * part_size` 程度のメモリを使います。SSE やメタデータなど
-高度な設定が必要な場合は、低レベルの Fluent Builder を使ってください。
+`concurrency * part_size` 程度のメモリを使います。SSE、ACL、メタデータ、
+ストレージクラス、チェックサムは `MultipartUploadOptions` で指定できます。
 
 ### UploadPart のストリーミング
 

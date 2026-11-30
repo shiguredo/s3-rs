@@ -60,8 +60,8 @@ s3cli presign s3://my-bucket/path/to/file.txt --expires-in 3600
 
 ## 特徴
 
-- 16 MB を超えるファイルは自動的にマルチパートアップロードを使用する
-- マルチパートアップロードは Semaphore + JoinSet による並行アップロード (デフォルト 12 並行)
+- ファイルと stdin のアップロードは shiguredo_tokio_s3 の高水準マルチパート API を使う
+- マルチパートアップロードは JoinSet による並行アップロード (デフォルト 12 並行)
 - アップロード失敗時は AbortMultipartUpload で中止する
 - 再帰操作は ListObjectsV2 のページネーションに対応
 - 再帰削除は DeleteObjects で 1000 件ずつ一括削除する

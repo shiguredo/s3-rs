@@ -1,6 +1,8 @@
 //! アップロード時の追加パラメータ
 //!
-//! SSE / ACL / メタデータ / ストレージクラスなどを shiguredo_s3 のビルダーに適用する。
+//! SSE / ACL / メタデータ / ストレージクラスなどを高水準 API のオプションに変換する。
+
+use shiguredo_tokio_s3::multipart::MultipartUploadOptions;
 
 // -------------------------------------------------------
 // アップロードパラメータ
@@ -28,114 +30,52 @@ pub(crate) struct UploadParams {
 }
 
 impl UploadParams {
-    /// PutObject ビルダーにパラメータを適用する
-    pub(crate) fn apply_to_put<'a>(
+    /// 高水準マルチパート API のオプションへ変換する
+    pub(crate) fn apply_to_upload_options(
         &self,
-        mut builder: shiguredo_s3::api::PutObjectFluentBuilder<'a>,
-    ) -> shiguredo_s3::api::PutObjectFluentBuilder<'a> {
+        mut options: MultipartUploadOptions,
+    ) -> MultipartUploadOptions {
         if let Some(ref v) = self.acl {
-            builder = builder.acl(shiguredo_s3::ObjectCannedAcl::from(v.as_str()));
+            options = options.acl(shiguredo_s3::ObjectCannedAcl::from(v.as_str()));
         }
         if let Some(ref v) = self.cache_control {
-            builder = builder.cache_control(v);
+            options = options.cache_control(v);
         }
         if let Some(ref v) = self.content_disposition {
-            builder = builder.content_disposition(v);
+            options = options.content_disposition(v);
         }
         if let Some(ref v) = self.content_encoding {
-            builder = builder.content_encoding(v);
+            options = options.content_encoding(v);
         }
         if let Some(ref v) = self.content_language {
-            builder = builder.content_language(v);
+            options = options.content_language(v);
         }
         if let Some(ref v) = self.expires {
-            builder = builder.expires(v);
+            options = options.expires(v);
         }
         for (k, v) in &self.metadata {
-            builder = builder.metadata(k, v);
+            options = options.metadata(k, v);
         }
         if let Some(ref v) = self.storage_class {
-            builder = builder.storage_class(shiguredo_s3::StorageClass::from(v.as_str()));
+            options = options.storage_class(shiguredo_s3::StorageClass::from(v.as_str()));
         }
         if let Some(ref v) = self.sse {
-            builder = builder
+            options = options
                 .server_side_encryption(shiguredo_s3::ServerSideEncryption::from(v.as_str()));
         }
         if let Some(ref v) = self.sse_kms_key_id {
-            builder = builder.ssekms_key_id(v);
+            options = options.ssekms_key_id(v);
         }
         if let Some(ref v) = self.sse_c {
-            builder = builder.sse_customer_algorithm(v);
+            options = options.sse_customer_algorithm(v);
         }
         if let Some(ref key) = self.sse_c_key {
-            builder = builder.sse_customer_key(key);
+            options = options.sse_customer_key(key);
         }
         if let Some(ref v) = self.checksum_algorithm {
-            builder = builder.checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::from(v.as_str()));
+            options = options.checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::from(v.as_str()));
         }
-        builder
-    }
-
-    /// CreateMultipartUpload ビルダーにパラメータを適用する
-    pub(crate) fn apply_to_create_multipart<'a>(
-        &self,
-        mut builder: shiguredo_s3::api::CreateMultipartUploadFluentBuilder<'a>,
-    ) -> shiguredo_s3::api::CreateMultipartUploadFluentBuilder<'a> {
-        if let Some(ref v) = self.acl {
-            builder = builder.acl(shiguredo_s3::ObjectCannedAcl::from(v.as_str()));
-        }
-        if let Some(ref v) = self.storage_class {
-            builder = builder.storage_class(shiguredo_s3::StorageClass::from(v.as_str()));
-        }
-        if let Some(ref v) = self.cache_control {
-            builder = builder.cache_control(v);
-        }
-        if let Some(ref v) = self.content_disposition {
-            builder = builder.content_disposition(v);
-        }
-        if let Some(ref v) = self.content_encoding {
-            builder = builder.content_encoding(v);
-        }
-        if let Some(ref v) = self.content_language {
-            builder = builder.content_language(v);
-        }
-        if let Some(ref v) = self.expires {
-            builder = builder.expires(v);
-        }
-        for (k, v) in &self.metadata {
-            builder = builder.metadata(k, v);
-        }
-        if let Some(ref v) = self.sse {
-            builder = builder
-                .server_side_encryption(shiguredo_s3::ServerSideEncryption::from(v.as_str()));
-        }
-        if let Some(ref v) = self.sse_kms_key_id {
-            builder = builder.ssekms_key_id(v);
-        }
-        if let Some(ref v) = self.sse_c {
-            builder = builder.sse_customer_algorithm(v);
-        }
-        if let Some(ref key) = self.sse_c_key {
-            builder = builder.sse_customer_key(key);
-        }
-        builder
-    }
-
-    /// UploadPart ビルダーにパラメータを適用する
-    pub(crate) fn apply_to_upload_part<'a>(
-        &self,
-        mut builder: shiguredo_s3::api::UploadPartFluentBuilder<'a>,
-    ) -> shiguredo_s3::api::UploadPartFluentBuilder<'a> {
-        if let Some(ref v) = self.sse_c {
-            builder = builder.sse_customer_algorithm(v);
-        }
-        if let Some(ref key) = self.sse_c_key {
-            builder = builder.sse_customer_key(key);
-        }
-        if let Some(ref v) = self.checksum_algorithm {
-            builder = builder.checksum_algorithm(shiguredo_s3::ChecksumAlgorithm::from(v.as_str()));
-        }
-        builder
+        options
     }
 
     /// GetObject ビルダーに SSE-C パラメータを適用する

@@ -10,18 +10,48 @@ use std::sync::Arc;
 
 use shiguredo_s3::Client;
 use shiguredo_s3::types::ObjectIdentifier;
+use shiguredo_tokio_s3::multipart::MultipartUploadOptions;
 
 use crate::params::UploadParams;
 use crate::transport::send;
-use crate::upload::{
-    DEFAULT_CONCURRENCY, MultipartUploadParams, UploadData, calculate_part_size, upload_multipart,
-};
 use crate::util::{FilterRule, now, resolve_content_type, should_include};
+
+/// S3 パートの最小サイズ (5 MB)
+const MIN_PART_SIZE: usize = 5 * 1024 * 1024;
+/// デフォルトパートサイズ (16 MB)
+const DEFAULT_PART_SIZE: usize = 16 * 1024 * 1024;
+/// デフォルト並行数
+const DEFAULT_CONCURRENCY: usize = 12;
+
+/// データサイズから最適なパートサイズを計算する
+///
+/// S3 の最大パート数 10000 に収まるよう調整する。
+fn calculate_part_size(data_size: usize) -> usize {
+    (data_size / 10000 + 1)
+        .max(MIN_PART_SIZE)
+        .max(DEFAULT_PART_SIZE)
+}
+
+/// 高水準 API 用のオプションを組み立てる
+fn build_upload_options(
+    part_size: usize,
+    content_type: Option<&str>,
+    sse: &UploadParams,
+) -> MultipartUploadOptions {
+    let options = MultipartUploadOptions::new()
+        .part_size(part_size)
+        .concurrency(DEFAULT_CONCURRENCY);
+    let options = if let Some(content_type) = content_type {
+        options.content_type(content_type)
+    } else {
+        options
+    };
+    sse.apply_to_upload_options(options)
+}
 
 /// 単一ファイルをアップロードする
 #[expect(clippy::too_many_arguments)]
 pub(crate) async fn upload_file(
-    client: &Client,
     transport: &Arc<crate::transport::Transport>,
     local_path: &str,
     bucket: &str,
@@ -38,25 +68,44 @@ pub(crate) async fn upload_file(
 
     let file_size = tokio::fs::metadata(local_path).await?.len();
     let part_size = calculate_part_size(file_size as usize);
-
-    let params = MultipartUploadParams {
-        client,
-        transport,
-        bucket,
-        key,
-        data: UploadData::File {
-            path: local_path,
-            size: file_size,
-        },
-        content_type,
-        part_size,
-        concurrency: DEFAULT_CONCURRENCY,
-        sse,
-    };
-    upload_multipart(&params).await?;
+    let options = build_upload_options(part_size, content_type, sse);
+    let mut file = tokio::fs::File::open(local_path).await?;
+    transport
+        .upload_multipart(bucket, key, &mut file, file_size, &options)
+        .await?;
 
     if !quiet {
         eprintln!("upload: {local_path} -> s3://{bucket}/{key}");
+    }
+    Ok(())
+}
+
+/// メモリ上のデータをアップロードする
+#[expect(clippy::too_many_arguments)]
+pub(crate) async fn upload_bytes(
+    transport: &Arc<crate::transport::Transport>,
+    bucket: &str,
+    key: &str,
+    data: &[u8],
+    content_type: Option<&str>,
+    sse: &UploadParams,
+    quiet: bool,
+    dryrun: bool,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    if dryrun {
+        eprintln!("(dryrun) upload: (stdin) to s3://{bucket}/{key}");
+        return Ok(());
+    }
+
+    let part_size = calculate_part_size(data.len());
+    let options = build_upload_options(part_size, content_type, sse);
+    let mut reader = data;
+    transport
+        .upload_multipart(bucket, key, &mut reader, data.len() as u64, &options)
+        .await?;
+
+    if !quiet {
+        eprintln!("upload: (stdin) -> s3://{bucket}/{key}");
     }
     Ok(())
 }
@@ -105,7 +154,6 @@ pub(crate) async fn download_file(
 
 /// 再帰アップロードのパラメータ
 pub(crate) struct RecursiveUploadParams<'a> {
-    pub(crate) client: &'a Client,
     pub(crate) transport: &'a Arc<crate::transport::Transport>,
     pub(crate) local_dir: &'a str,
     pub(crate) bucket: &'a str,
@@ -153,7 +201,6 @@ pub(crate) async fn upload_recursive(
                 let ct =
                     resolve_content_type(params.content_type, &path_str, params.no_guess_mime_type);
                 upload_file(
-                    params.client,
                     params.transport,
                     &path_str,
                     params.bucket,

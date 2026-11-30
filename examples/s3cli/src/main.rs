@@ -23,7 +23,6 @@ mod commands;
 mod ops;
 mod params;
 mod transport;
-mod upload;
 mod util;
 
 use std::process::ExitCode;
