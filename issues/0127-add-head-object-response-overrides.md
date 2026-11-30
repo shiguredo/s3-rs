@@ -5,6 +5,7 @@
 - Completed: {YYYY-MM-DD}
 - Branch: feature/add-head-object-response-overrides
 - Polished: {YYYY-MM-DD}
+- Refreshed: 2026-11-30
 - Model: GPT-5
 
 ## 目的
@@ -32,4 +33,4 @@ GetObject には response_cache_control、response_content_disposition、respons
 
 - HeadObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html
 
-> HEAD object responses contain the same headers as GET object responses, except that there is no response body.
+> A HEAD request has the same options as a GET operation on an object. The response is identical to the GET response except that there is no response body.
