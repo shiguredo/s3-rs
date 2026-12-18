@@ -1,0 +1,55 @@
+# shiguredo_s3tables
+
+[![crates.io](https://img.shields.io/crates/v/shiguredo_s3tables.svg)](https://crates.io/crates/shiguredo_s3tables)
+[![docs.rs](https://docs.rs/shiguredo_s3tables/badge.svg)](https://docs.rs/shiguredo_s3tables)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![GitHub Actions](https://github.com/shiguredo/s3-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/shiguredo/s3-rs/actions/workflows/ci.yml)
+[![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?logo=discord&logoColor=white)](https://discord.gg/shiguredo)
+
+## About Shiguredo's open source software
+
+We will not respond to PRs or issues that have not been discussed on Discord. Also, Discord is only available in Japanese.
+
+Please read <https://github.com/shiguredo/oss> before use.
+
+## 時雨堂のオープンソースソフトウェアについて
+
+利用前に <https://github.com/shiguredo/oss> をお読みください。
+
+## 概要
+
+テーブルバケット、namespace、テーブル、metadata location の管理 API だけを実装し、依存を小さく保った Sans I/O クライアントです。
+
+Amazon S3 Tables は Amazon S3 とは別のサービスです。署名の service 名は `s3tables`、ボディは JSON、デフォルトのホストは `s3tables.{region}.amazonaws.com` です。
+
+このクレートは Sans I/O です。`build_request` で署名済みリクエストを作り、`parse_response` でレスポンスを解釈します。HTTP の送受信は利用者が行います。
+
+対応している操作は次のとおりです。
+
+| 操作 | メソッド |
+|---|---|
+| CreateTableBucket | `client.create_table_bucket()` |
+| GetTableBucket | `client.get_table_bucket()` |
+| ListTableBuckets | `client.list_table_buckets()` |
+| DeleteTableBucket | `client.delete_table_bucket()` |
+| CreateNamespace | `client.create_namespace()` |
+| GetNamespace | `client.get_namespace()` |
+| ListNamespaces | `client.list_namespaces()` |
+| DeleteNamespace | `client.delete_namespace()` |
+| CreateTable | `client.create_table()` |
+| GetTable | `client.get_table()` |
+| ListTables | `client.list_tables()` |
+| DeleteTable | `client.delete_table()` |
+| RenameTable | `client.rename_table()` |
+| GetTableMetadataLocation | `client.get_table_metadata_location()` |
+| UpdateTableMetadataLocation | `client.update_table_metadata_location()` |
+
+CreateTable の Iceberg `metadata`、ポリシー、暗号化設定の取得と更新、メンテナンス、レプリケーションはまだ実装していません。
+
+kikyo-local のようにパス配下で提供されるサービスには、エンドポイントへベースパスを含めます。
+
+```text
+http://127.0.0.1:9000/s3tables
+```
+
+このとき操作パス `/buckets` は `/s3tables/buckets` として署名されます。

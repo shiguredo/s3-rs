@@ -758,9 +758,11 @@ name = "pbt"
 version = "0.0.0"
 dependencies = [
  "base64ct",
+ "nojson",
  "noprop",
  "shiguredo_s3",
  "shiguredo_s3_crc",
+ "shiguredo_s3tables",
 ]
 
 [[package]]
@@ -1166,6 +1168,14 @@ version = "2026.1.0-canary.9"
 dependencies = [
  "crc-fast",
  "criterion",
+]
+
+[[package]]
+name = "shiguredo_s3tables"
+version = "2026.1.0-canary.9"
+dependencies = [
+ "aws-lc-rs",
+ "nojson",
 ]
 
 [[package]]

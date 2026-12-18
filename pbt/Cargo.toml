@@ -8,9 +8,13 @@ publish = false
 [dev-dependencies]
 # チェックサム値の Base64 エンコード
 base64ct = "1.8"
+# リクエストボディの JSON を読み戻す
+nojson = "0.3"
 # Property-Based Testing (noprop)
 noprop = "0.2"
 # Sans I/O コアクレート
 shiguredo_s3 = { workspace = true }
 # CRC クレート
 shiguredo_s3_crc = { workspace = true }
+# S3 Tables クライアント
+shiguredo_s3tables = { workspace = true }

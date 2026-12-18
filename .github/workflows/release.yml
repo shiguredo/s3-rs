@@ -24,7 +24,7 @@ jobs:
           os: ubuntu-24.04
           toolchain: "1.95"
 
-      # 3 クレートは同じバージョンを継承している。タグとバージョンが
+      # 公開クレートは同じバージョンを継承している。タグとバージョンが
       # 食い違ったまま公開すると、利用者の依存解決が失敗するため、
       # リリースの作成前にここで止める。
       - name: Verify the tag matches the workspace version
@@ -33,7 +33,7 @@ jobs:
           TAG="${GITHUB_REF/refs\/tags\//}"
           METADATA="$(cargo metadata --no-deps --format-version 1)"
           VERSION="$(jq -r '.packages[] | select(.name == "shiguredo_s3") | .version' <<<"$METADATA")"
-          for name in shiguredo_s3 shiguredo_s3_crc shiguredo_tokio_s3; do
+          for name in shiguredo_s3 shiguredo_s3_crc shiguredo_s3tables shiguredo_tokio_s3; do
             CURRENT="$(jq -r --arg name "$name" \
               '.packages[] | select(.name == $name) | .version' <<<"$METADATA")"
             if [ "$CURRENT" != "$VERSION" ]; then
@@ -50,7 +50,7 @@ jobs:
           # crates.io で古いバージョンへの依存として解決される。
           MISMATCH="$(jq -r --arg expected "^$VERSION" '
             .packages[]
-            | select(.name == "shiguredo_s3" or .name == "shiguredo_s3_crc" or .name == "shiguredo_tokio_s3")
+            | select(.name == "shiguredo_s3" or .name == "shiguredo_s3_crc" or .name == "shiguredo_s3tables" or .name == "shiguredo_tokio_s3")
             | .name as $package
             | .dependencies[]
             | select(.name | startswith("shiguredo_s3"))
@@ -107,7 +107,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
-      # 依存順 (crc -> core -> tokio) に公開する。
+      # 依存順 (crc -> s3 -> s3tables -> tokio) に公開する。
+      # s3tables は他の公開クレートへ依存しない。
       # crates.io の index 反映を待たずに次を公開すると、path 依存の
       # バージョン解決に失敗するため、cargo info で公開を確認してから進む。
       - name: Publish crates
@@ -146,6 +147,7 @@ jobs:
 
           publish shiguredo_s3_crc
           publish shiguredo_s3
+          publish shiguredo_s3tables
           publish shiguredo_tokio_s3
 
   slack_notify:
