@@ -1,0 +1,17 @@
+[package]
+name = "shiguredo_s3tables"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Sans I/O Amazon S3 Tables client library"
+readme = "README.md"
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+include = ["/README.md", "/src/**", "/LICENSE"]
+
+[dependencies]
+# 署名計算 (SHA-256, HMAC-SHA256)
+aws-lc-rs = "1.19"
+# JSON の読み書き
+nojson = "0.3"

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["pbt", "s3", "s3-crc", "s3cli", "tokio-s3"]
+members = ["pbt", "s3", "s3-crc", "s3cli", "s3tables", "tokio-s3"]
 exclude = ["fuzz"]
 
 [workspace.package]
@@ -15,4 +15,5 @@ license = "Apache-2.0"
 # このリポジトリ内のクレート
 shiguredo_s3 = { path = "s3", version = "2026.1.0-canary.9" }
 shiguredo_s3_crc = { path = "s3-crc", version = "2026.1.0-canary.9" }
+shiguredo_s3tables = { path = "s3tables", version = "2026.1.0-canary.9" }
 shiguredo_tokio_s3 = { path = "tokio-s3", version = "2026.1.0-canary.9" }

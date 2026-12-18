@@ -1,0 +1,233 @@
+//! S3 Tables API のレスポンス型を定義するモジュール
+//!
+//! 名前は API の camelCase を snake_case にしたものである。
+//! 応答に必ず含まれるメンバーは `Option` にしない。無いとパースは失敗する。
+
+use std::time::SystemTime;
+
+use super::enums::{OpenTableFormat, TableBucketType, TableType};
+use super::model::ManagedTableInformation;
+
+/// CreateTableBucket の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreateTableBucketOutput {
+    /// 作成したテーブルバケットの ARN
+    pub arn: String,
+}
+
+/// テーブルバケットの要約
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableBucketSummary {
+    /// テーブルバケットの ARN
+    pub arn: String,
+    /// 作成時刻
+    pub created_at: SystemTime,
+    /// テーブルバケット名
+    pub name: String,
+    /// 所有者のアカウント ID
+    pub owner_account_id: String,
+    /// システムが割り当てた ID
+    pub table_bucket_id: Option<String>,
+    /// テーブルバケットの種別
+    pub r#type: Option<TableBucketType>,
+}
+
+/// GetTableBucket の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableBucketOutput {
+    /// テーブルバケットの ARN
+    pub arn: String,
+    /// 作成時刻
+    pub created_at: SystemTime,
+    /// テーブルバケット名
+    pub name: String,
+    /// 所有者のアカウント ID
+    pub owner_account_id: String,
+    /// システムが割り当てた ID
+    pub table_bucket_id: Option<String>,
+    /// テーブルバケットの種別
+    pub r#type: Option<TableBucketType>,
+}
+
+/// ListTableBuckets の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListTableBucketsOutput {
+    /// テーブルバケットの一覧。0 件のときは空
+    pub table_buckets: Vec<TableBucketSummary>,
+    /// 次のページを取るためのトークン
+    pub continuation_token: Option<String>,
+}
+
+/// DeleteTableBucket の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTableBucketOutput {}
+
+/// CreateNamespace の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreateNamespaceOutput {
+    /// namespace を作ったテーブルバケットの ARN
+    pub table_bucket_arn: String,
+    /// 作成した namespace。要素数は 1
+    pub namespace: Vec<String>,
+}
+
+/// namespace の要約
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceSummary {
+    /// namespace 名。要素数は 1
+    pub namespace: Vec<String>,
+    /// 作成時刻
+    pub created_at: SystemTime,
+    /// 作成したアカウント ID
+    pub created_by: String,
+    /// 所有者のアカウント ID
+    pub owner_account_id: String,
+    /// システムが割り当てた ID
+    pub namespace_id: Option<String>,
+    /// 所属するテーブルバケットの ID
+    pub table_bucket_id: Option<String>,
+}
+
+/// GetNamespace の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetNamespaceOutput {
+    /// namespace 名。要素数は 1
+    pub namespace: Vec<String>,
+    /// 作成時刻
+    pub created_at: SystemTime,
+    /// 作成したアカウント ID
+    pub created_by: String,
+    /// 所有者のアカウント ID
+    pub owner_account_id: String,
+    /// システムが割り当てた ID
+    pub namespace_id: Option<String>,
+    /// 所属するテーブルバケットの ID
+    pub table_bucket_id: Option<String>,
+}
+
+/// ListNamespaces の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListNamespacesOutput {
+    /// namespace の一覧。0 件のときは空
+    pub namespaces: Vec<NamespaceSummary>,
+    /// 次のページを取るためのトークン
+    pub continuation_token: Option<String>,
+}
+
+/// DeleteNamespace の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteNamespaceOutput {}
+
+/// CreateTable の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreateTableOutput {
+    /// 作成したテーブルの ARN
+    pub table_arn: String,
+    /// 作成直後の version token
+    pub version_token: String,
+}
+
+/// テーブルの要約
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableSummary {
+    /// namespace 名。要素数は 1
+    pub namespace: Vec<String>,
+    /// テーブル名
+    pub name: String,
+    /// テーブルの種別
+    pub r#type: TableType,
+    /// テーブルの ARN
+    pub table_arn: String,
+    /// 作成時刻
+    pub created_at: SystemTime,
+    /// 最終更新時刻
+    pub modified_at: SystemTime,
+    /// このテーブルを管理している AWS サービス
+    pub managed_by_service: Option<String>,
+    /// namespace の ID
+    pub namespace_id: Option<String>,
+    /// 所属するテーブルバケットの ID
+    pub table_bucket_id: Option<String>,
+}
+
+/// GetTable の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableOutput {
+    /// テーブル名
+    pub name: String,
+    /// テーブルの種別
+    pub r#type: TableType,
+    /// テーブルの ARN
+    pub table_arn: String,
+    /// namespace 名。要素数は 1
+    pub namespace: Vec<String>,
+    /// namespace の ID
+    pub namespace_id: Option<String>,
+    /// 楽観ロックに使う version token
+    pub version_token: String,
+    /// メタデータファイルの位置
+    pub metadata_location: Option<String>,
+    /// テーブルの warehouse location
+    pub warehouse_location: String,
+    /// 作成時刻
+    pub created_at: SystemTime,
+    /// 作成したアカウント ID
+    pub created_by: String,
+    /// このテーブルを管理している AWS サービス
+    pub managed_by_service: Option<String>,
+    /// 最終更新時刻
+    pub modified_at: SystemTime,
+    /// 最終更新したアカウント ID
+    pub modified_by: String,
+    /// 所有者のアカウント ID
+    pub owner_account_id: String,
+    /// テーブルフォーマット
+    pub format: OpenTableFormat,
+    /// 所属するテーブルバケットの ID
+    pub table_bucket_id: Option<String>,
+    /// S3 Tables 管理テーブルの追加情報
+    pub managed_table_information: Option<ManagedTableInformation>,
+}
+
+/// ListTables の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListTablesOutput {
+    /// テーブルの一覧。0 件のときは空
+    pub tables: Vec<TableSummary>,
+    /// 次のページを取るためのトークン
+    pub continuation_token: Option<String>,
+}
+
+/// DeleteTable の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTableOutput {}
+
+/// RenameTable の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenameTableOutput {}
+
+/// GetTableMetadataLocation の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableMetadataLocationOutput {
+    /// 現在の version token
+    pub version_token: String,
+    /// メタデータファイルの位置
+    pub metadata_location: Option<String>,
+    /// warehouse location
+    pub warehouse_location: String,
+}
+
+/// UpdateTableMetadataLocation の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateTableMetadataLocationOutput {
+    /// テーブル名
+    pub name: String,
+    /// テーブルの ARN
+    pub table_arn: String,
+    /// namespace 名。要素数は 1
+    pub namespace: Vec<String>,
+    /// 更新後の version token
+    pub version_token: String,
+    /// 更新後のメタデータファイルの位置
+    pub metadata_location: String,
+}
