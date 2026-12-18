@@ -3,16 +3,17 @@ import re
 import subprocess
 
 
-# 3 クレートは常に同じバージョンで同時にリリースする
+# 4 クレートは常に同じバージョンで同時にリリースする
 CRATE_MANIFESTS: list[str] = [
     "s3/Cargo.toml",
     "s3-crc/Cargo.toml",
+    "s3tables/Cargo.toml",
     "tokio-s3/Cargo.toml",
 ]
 
 # バージョンの基準にする Cargo.toml
 #
-# 3 クレートは [workspace.package] のバージョンを継承しているため、
+# 4 クレートは [workspace.package] のバージョンを継承しているため、
 # ルートの Cargo.toml を基準にする。
 VERSION_SOURCE_MANIFEST: str = "Cargo.toml"
 
@@ -26,7 +27,12 @@ WORKSPACE_MANIFEST: str = "Cargo.toml"
 WORKSPACE_LOCKFILES: list[tuple[str, list[str]]] = [
     (
         "Cargo.toml",
-        ["shiguredo_s3", "shiguredo_s3_crc", "shiguredo_tokio_s3"],
+        [
+            "shiguredo_s3",
+            "shiguredo_s3_crc",
+            "shiguredo_s3tables",
+            "shiguredo_tokio_s3",
+        ],
     ),
     ("fuzz/Cargo.toml", ["shiguredo_s3", "shiguredo_s3_crc"]),
 ]
@@ -165,26 +171,40 @@ def replace_workspace_version(content: str, new_version: str) -> str:
     return before + updated_section + after
 
 
-# [workspace.dependencies] の 3 クレートのバージョンを置き換える純粋関数。
+# [workspace.dependencies] の 4 クレートのバージョンを置き換える純粋関数。
 def replace_workspace_dependency_versions(
     content: str, new_version: str
 ) -> str:
-    """`[workspace.dependencies]` のクレートのバージョンを置き換える。
+    r"""`[workspace.dependencies]` のクレートのバージョンを置き換える。
 
-    3 クレートすべてのバージョンが同じであることを前提とする。
+    4 クレートすべてのバージョンが同じであることを前提とする。
+
+    >>> content = (
+    ...     '[workspace.dependencies]\n'
+    ...     'shiguredo_s3 = { version = "1" }\n'
+    ...     'shiguredo_s3_crc = { version = "1" }\n'
+    ...     'shiguredo_s3tables = { version = "1" }\n'
+    ...     'shiguredo_tokio_s3 = { version = "1" }'
+    ... )
+    >>> print(replace_workspace_dependency_versions(content, "2"))
+    [workspace.dependencies]
+    shiguredo_s3 = { version = "2" }
+    shiguredo_s3_crc = { version = "2" }
+    shiguredo_s3tables = { version = "2" }
+    shiguredo_tokio_s3 = { version = "2" }
     """
     section, before, after = split_section(content, "[workspace.dependencies]")
     pattern = re.compile(
-        r'(?m)^([ \t]*(?:shiguredo_s3_crc|shiguredo_tokio_s3|shiguredo_s3)'
+        r'(?m)^([ \t]*(?:shiguredo_s3_crc|shiguredo_s3tables|shiguredo_tokio_s3|shiguredo_s3)'
         r'[ \t]*=[ \t]*\{[^\n]*?version[ \t]*=[ \t]*")([^"]+)(")'
     )
     updated_section, count = pattern.subn(
         lambda match: f"{match.group(1)}{new_version}{match.group(3)}",
         section,
     )
-    if count != 3:
+    if count != 4:
         raise ValueError(
-            "Expected 3 shiguredo_s3 workspace dependencies in "
+            "Expected 4 shiguredo_s3 workspace dependencies in "
             f"{WORKSPACE_MANIFEST}, found {count}"
         )
 
@@ -203,7 +223,7 @@ def write_file(file_path: str, content: str) -> None:
         f.write(content)
 
 
-# 3 クレートがルートのバージョンを継承していることを確認して返す
+# 4 クレートがルートのバージョンを継承していることを確認して返す
 def read_current_version() -> str:
     current_version: str = read_workspace_version(read_file(VERSION_SOURCE_MANIFEST))
 
@@ -334,7 +354,7 @@ def git_tag_and_push(new_version: str, dry_run: bool) -> None:
 # メイン処理
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Update the version of the three crates and release them."
+        description="Update the version of the four crates and release them."
     )
     parser.add_argument(
         "--dry-run",
