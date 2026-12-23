@@ -341,9 +341,7 @@ impl ChunkedBody {
 
         if let Some(signing) = self.signing.as_mut() {
             let signature = signing.sign_chunk(b"");
-            out.extend_from_slice(
-                format!("0{CHUNK_SIGNATURE_HEADER}{signature}\r\n\r\n").as_bytes(),
-            );
+            out.extend_from_slice(format!("0{CHUNK_SIGNATURE_HEADER}{signature}\r\n").as_bytes());
         } else {
             out.extend_from_slice(b"0\r\n");
         }
@@ -365,10 +363,13 @@ impl ChunkedBody {
                 );
             } else {
                 out.extend_from_slice(trailer_line.as_bytes());
-                // トレーラーの終端
-                out.extend_from_slice(b"\r\n");
             }
         }
+
+        // ボディ全体の終端となる空行。トレーラーは最終チャンクの行とこの空行の間に
+        // 置く必要がある。最終チャンクの直後に空行を書くと、トレーラーがないものと
+        // して扱われるか、トレーラーの終端がないボディとして拒否される。
+        out.extend_from_slice(b"\r\n");
 
         self.finished = true;
         Ok(())
@@ -435,8 +436,8 @@ fn encoded_content_length(
 
     // 最終チャンク
     total += if signed {
-        // "0" + ";chunk-signature=" + 署名 + CRLF + 空データ後の CRLF
-        (1 + CHUNK_SIGNATURE_HEADER.len() + SIGNATURE_HEX_LEN + 4) as u64
+        // "0" + ";chunk-signature=" + 署名 + CRLF
+        (1 + CHUNK_SIGNATURE_HEADER.len() + SIGNATURE_HEX_LEN + 2) as u64
     } else {
         // "0" + CRLF
         3
@@ -448,13 +449,11 @@ fn encoded_content_length(
         if signed {
             // トレーラー署名行
             total += (TRAILER_SIGNATURE_HEADER.len() + SIGNATURE_HEX_LEN + 2) as u64;
-        } else {
-            // トレーラー終端の空行
-            total += 2;
         }
     }
 
-    total
+    // ボディ全体の終端となる空行
+    total + 2
 }
 
 /// 16 進数表現の桁数を返す
@@ -552,12 +551,14 @@ mod tests {
         assert!(text.contains(
             "\r\n400;chunk-signature=1c1344b170168f8e65b41376b44b20fe354e373826ccbbe2c1d40a8cae51e5c7\r\n"
         ));
-        assert!(text.contains(
-            "\r\n0;chunk-signature=2ca2aba2005185cf7159c6277faf83795951dd77a3a99e6e65d5c9f85863f992\r\n\r\n"
-        ));
-        assert!(text.ends_with(
-            "x-amz-checksum-crc32c:sOO8/Q==\r\nx-amz-trailer-signature:d81f82fc3505edab99d459891051a732e8730629a2e4a59689829ca17fe2e435\r\n"
-        ));
+        // CRLF の位置を間違えても全体の長さは変わらないため、最終チャンクから
+        // ボディの終端までを連続した 1 つの文字列として検証する
+        assert!(text.ends_with(concat!(
+            "\r\n0;chunk-signature=2ca2aba2005185cf7159c6277faf83795951dd77a3a99e6e65d5c9f85863f992\r\n",
+            "x-amz-checksum-crc32c:sOO8/Q==\r\n",
+            "x-amz-trailer-signature:d81f82fc3505edab99d459891051a732e8730629a2e4a59689829ca17fe2e435\r\n",
+            "\r\n",
+        )));
     }
 
     /// 署名なしトレーラーのチェックサムと長さを検証する
