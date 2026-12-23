@@ -14,10 +14,6 @@
 //! RustFS は /health エンドポイントで HTTP 200 が返った後も S3 API の初期化に
 //! 若干の時間を要するため、ヘルスチェック通過後に 2 秒の追加待機を設けている。
 //! 起動タイムアウトはイメージの pull 時間を考慮して 120 秒に設定している。
-//!
-//! ## 既知の不具合
-//!
-//! - DeletePublicAccessBlock 後の GetPublicAccessBlock: 404 ではなく 500 が返る
 
 use std::time::Duration;
 
@@ -1472,12 +1468,12 @@ async fn test_object_tagging() {
 /// パブリックアクセスブロック設定の設定 / 取得 / 削除のラウンドトリップを検証する
 ///
 /// パブリックアクセスブロックはバケットへの公開アクセスを制限するセキュリティ機能。
-/// RustFS 0.0.5 では PutPublicAccessBlock が正常に動作する。
 ///
 /// ## 検証項目
 /// - PutPublicAccessBlock で全フィールドを true に設定できる
 /// - GetPublicAccessBlock で設定値が正しく取得できる
 /// - DeletePublicAccessBlock で設定を削除できる
+/// - 削除後に GetPublicAccessBlock で 404 が返る
 #[tokio::test]
 async fn test_public_access_block() {
     let (_container, port) = start_rustfs().await;
@@ -1497,7 +1493,6 @@ async fn test_public_access_block() {
     .await;
 
     // 全フィールドを true にしてパブリックアクセスブロックを設定する
-    // RustFS 0.0.5 では PutPublicAccessBlock が正常に動作する
     let request = client
         .put_public_access_block()
         .bucket(bucket)
@@ -1532,56 +1527,8 @@ async fn test_public_access_block() {
         DeletePublicAccessBlockFluentBuilder::parse_response,
     )
     .await;
-}
 
-/// RustFS が DeletePublicAccessBlock 後の GET で 500 を返すことを検証する
-///
-/// ## 既知の不具合 (RustFS 0.0.5)
-/// DeletePublicAccessBlock 後に GetPublicAccessBlock を実行すると、
-/// 期待される 404 ではなく 500 が返る。aws-cli では
-/// NoSuchPublicAccessBlockConfiguration (404 相当) が返ることを確認済み。
-///
-/// ## 検証項目
-/// - DeletePublicAccessBlock 後の GetPublicAccessBlock が 500 を返す
-#[tokio::test]
-async fn test_delete_public_access_block_returns_500() {
-    let (_container, port) = start_rustfs().await;
-    let client = build_client(port, ACCESS_KEY, SECRET_KEY);
-    let bucket = "test-pab-delete-bug";
-
-    // テスト用バケットを作成する
-    let request = client
-        .create_bucket()
-        .bucket(bucket)
-        .build_request(now())
-        .expect("リクエストの構築に成功すること");
-    send(
-        request,
-        shiguredo_s3::api::CreateBucketFluentBuilder::parse_response,
-    )
-    .await;
-
-    // パブリックアクセスブロックを設定して削除する
-    let request = client
-        .put_public_access_block()
-        .bucket(bucket)
-        .block_public_acls(true)
-        .build_request(now())
-        .expect("リクエストの構築に成功すること");
-    send(request, PutPublicAccessBlockFluentBuilder::parse_response).await;
-
-    let request = client
-        .delete_public_access_block()
-        .bucket(bucket)
-        .build_request(now())
-        .expect("リクエストの構築に成功すること");
-    send(
-        request,
-        DeletePublicAccessBlockFluentBuilder::parse_response,
-    )
-    .await;
-
-    // RustFS は削除後の GET で 404 ではなく 500 を返す
+    // 削除後の GetPublicAccessBlock は 404 が返ることを確認する
     let request = client
         .get_public_access_block()
         .bucket(bucket)
@@ -1589,8 +1536,8 @@ async fn test_delete_public_access_block_returns_500() {
         .expect("リクエストの構築に成功すること");
     let response = execute(request).await;
     assert_eq!(
-        response.status_code, 500,
-        "DeletePublicAccessBlock の後に RustFS が 500 を返すこと (RustFS 0.0.5 の既知の挙動)"
+        response.status_code, 404,
+        "パブリックアクセスブロックの削除後は 404 が返ること"
     );
 }
 
