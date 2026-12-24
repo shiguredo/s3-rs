@@ -60,7 +60,8 @@ Amazon S3 Tables は Amazon S3 とは別のサービスです。署名の servic
 | GetTableBucketStorageClass | `client.get_table_bucket_storage_class()` |
 | GetTableStorageClass | `client.get_table_storage_class()` |
 
-CreateTable の Iceberg `metadata`、メンテナンス、レコード有効期限、レプリケーションはまだ実装していません。
+`CreateTable` の Iceberg `metadata` (スキーマ、パーティション仕様、書き込み順序、プロパティ) に対応しています。
+メンテナンス、レコード有効期限、レプリケーションはまだ実装していません。
 
 kikyo-local のようにパス配下で提供されるサービスには、エンドポイントへベースパスを含めます。
 

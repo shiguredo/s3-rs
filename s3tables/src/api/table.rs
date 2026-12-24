@@ -4,8 +4,9 @@
 //! `DeleteTable.md`、`RenameTable.md`、`GetTableMetadataLocation.md`、
 //! `UpdateTableMetadataLocation.md`。
 //!
-//! CreateTable の `metadata` (Iceberg スキーマ) はまだ送らない。
-//! パス上の namespace は 1 個の文字列で、レスポンスの `namespace` は配列である。
+//! CreateTable の `metadata` は Iceberg のスキーマ、パーティション仕様、
+//! 書き込み順序を表す。パス上の namespace は 1 個の文字列で、
+//! レスポンスの `namespace` は配列である。
 
 use std::collections::HashMap;
 use std::time::SystemTime;
@@ -17,8 +18,8 @@ use crate::signing::build_signed_request;
 use crate::types::{
     CreateTableOutput, DeleteTableOutput, EncryptionConfiguration, GetTableMetadataLocationOutput,
     GetTableOutput, ListTablesOutput, ManagedTableInformation, OpenTableFormat, RenameTableOutput,
-    ReplicationInformation, StorageClassConfiguration, TableSummary, TableType,
-    UpdateTableMetadataLocationOutput,
+    ReplicationInformation, SchemaV2FieldValue, StorageClassConfiguration, TableMetadata,
+    TableSummary, TableType, UpdateTableMetadataLocationOutput,
 };
 use crate::{S3TablesRequest, S3TablesResponse};
 
@@ -34,6 +35,7 @@ pub struct CreateTableFluentBuilder<'a> {
     namespace: Option<String>,
     name: Option<String>,
     format: Option<OpenTableFormat>,
+    metadata: Option<TableMetadata>,
     encryption_configuration: Option<EncryptionConfiguration>,
     storage_class_configuration: Option<StorageClassConfiguration>,
     tags: Option<HashMap<String, String>>,
@@ -47,6 +49,7 @@ impl<'a> CreateTableFluentBuilder<'a> {
             namespace: None,
             name: None,
             format: None,
+            metadata: None,
             encryption_configuration: None,
             storage_class_configuration: None,
             tags: None,
@@ -99,6 +102,25 @@ impl<'a> CreateTableFluentBuilder<'a> {
     pub fn set_format(mut self, format: Option<OpenTableFormat>) -> Self {
         self.format = format;
         self
+    }
+
+    /// Iceberg の metadata を指定する
+    ///
+    /// `TableMetadata::Unknown` は指定できない。
+    pub fn metadata(mut self, metadata: TableMetadata) -> Self {
+        self.metadata = Some(metadata);
+        self
+    }
+
+    /// Iceberg の metadata を `Option` で指定する
+    pub fn set_metadata(mut self, metadata: Option<TableMetadata>) -> Self {
+        self.metadata = metadata;
+        self
+    }
+
+    /// 設定済みの Iceberg の metadata を返す
+    pub fn get_metadata(&self) -> &Option<TableMetadata> {
+        &self.metadata
     }
 
     /// テーブルの暗号化を指定する
@@ -169,8 +191,12 @@ impl<'a> CreateTableFluentBuilder<'a> {
         if let Some(tags) = &self.tags {
             validate_tags(tags)?;
         }
+        if let Some(metadata) = &self.metadata {
+            validate_table_metadata(metadata)?;
+        }
 
         let encryption = self.encryption_configuration.as_ref();
+        let metadata = self.metadata.as_ref();
         let storage = self.storage_class_configuration.as_ref();
         let tags = self.tags.as_ref().filter(|tags| !tags.is_empty());
         let format_name = format.as_str();
@@ -187,6 +213,9 @@ impl<'a> CreateTableFluentBuilder<'a> {
                 )?;
             }
             formatter.member("format", format_name)?;
+            if let Some(metadata) = metadata {
+                formatter.member("metadata", metadata)?;
+            }
             formatter.member("name", name)?;
             if let Some(storage) = storage {
                 formatter.member(
@@ -969,6 +998,27 @@ pub(crate) fn table_path<'a>(
     validate_namespace_name(namespace)?;
     validate_table_name(name)?;
     Ok((arn, namespace, name))
+}
+
+/// CreateTable の Iceberg metadata を検証する
+///
+/// `TableMetadata::Unknown` はリクエストに使えないため `Error::InvalidInput` を返す。
+/// `SchemaV2FieldValue::Json` は JSON として解釈できることを確認する。
+/// 複合型の内部構造は Iceberg の仕様に従う必要があるが、ここでは検証しない。
+fn validate_table_metadata(metadata: &TableMetadata) -> Result<(), Error> {
+    let TableMetadata::Iceberg(iceberg) = metadata else {
+        return Err(Error::InvalidInput("metadata must be iceberg".to_string()));
+    };
+    if let Some(schema_v2) = &iceberg.schema_v2 {
+        for field in &schema_v2.fields {
+            if let SchemaV2FieldValue::Json(text) = &field.r#type {
+                nojson::RawJson::parse(text).map_err(|error| {
+                    Error::InvalidInput(format!("schema_v2 field type must be valid JSON: {error}"))
+                })?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn parse_table_summary(value: nojson::RawJsonValue<'_, '_>) -> Result<TableSummary, Error> {
