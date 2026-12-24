@@ -957,7 +957,7 @@ impl<'a> UpdateTableMetadataLocationFluentBuilder<'a> {
     }
 }
 
-fn table_path<'a>(
+pub(crate) fn table_path<'a>(
     table_bucket_arn: Option<&'a str>,
     namespace: Option<&'a str>,
     name: Option<&'a str>,

@@ -231,3 +231,33 @@ pub struct UpdateTableMetadataLocationOutput {
     /// 更新後のメタデータファイルの位置
     pub metadata_location: String,
 }
+
+/// GetTableBucketPolicy の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableBucketPolicyOutput {
+    /// ポリシーを定義する JSON 文字列
+    pub resource_policy: String,
+}
+
+/// PutTableBucketPolicy の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableBucketPolicyOutput {}
+
+/// DeleteTableBucketPolicy の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTableBucketPolicyOutput {}
+
+/// GetTablePolicy の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTablePolicyOutput {
+    /// ポリシーを定義する JSON 文字列
+    pub resource_policy: String,
+}
+
+/// PutTablePolicy の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTablePolicyOutput {}
+
+/// DeleteTablePolicy の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTablePolicyOutput {}

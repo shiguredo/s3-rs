@@ -4,10 +4,12 @@
 
 use crate::api::{
     CreateNamespaceFluentBuilder, CreateTableBucketFluentBuilder, CreateTableFluentBuilder,
-    DeleteNamespaceFluentBuilder, DeleteTableBucketFluentBuilder, DeleteTableFluentBuilder,
-    GetNamespaceFluentBuilder, GetTableBucketFluentBuilder, GetTableFluentBuilder,
-    GetTableMetadataLocationFluentBuilder, ListNamespacesFluentBuilder,
-    ListTableBucketsFluentBuilder, ListTablesFluentBuilder, RenameTableFluentBuilder,
+    DeleteNamespaceFluentBuilder, DeleteTableBucketFluentBuilder,
+    DeleteTableBucketPolicyFluentBuilder, DeleteTableFluentBuilder, DeleteTablePolicyFluentBuilder,
+    GetNamespaceFluentBuilder, GetTableBucketFluentBuilder, GetTableBucketPolicyFluentBuilder,
+    GetTableFluentBuilder, GetTableMetadataLocationFluentBuilder, GetTablePolicyFluentBuilder,
+    ListNamespacesFluentBuilder, ListTableBucketsFluentBuilder, ListTablesFluentBuilder,
+    PutTableBucketPolicyFluentBuilder, PutTablePolicyFluentBuilder, RenameTableFluentBuilder,
     UpdateTableMetadataLocationFluentBuilder,
 };
 use crate::credential::Credentials;
@@ -219,5 +221,35 @@ impl Client {
     /// テーブルの metadata location を更新する
     pub fn update_table_metadata_location(&self) -> UpdateTableMetadataLocationFluentBuilder<'_> {
         UpdateTableMetadataLocationFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのポリシーを取得する
+    pub fn get_table_bucket_policy(&self) -> GetTableBucketPolicyFluentBuilder<'_> {
+        GetTableBucketPolicyFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのポリシーを設定する
+    pub fn put_table_bucket_policy(&self) -> PutTableBucketPolicyFluentBuilder<'_> {
+        PutTableBucketPolicyFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのポリシーを削除する
+    pub fn delete_table_bucket_policy(&self) -> DeleteTableBucketPolicyFluentBuilder<'_> {
+        DeleteTableBucketPolicyFluentBuilder::new(self)
+    }
+
+    /// テーブルのポリシーを取得する
+    pub fn get_table_policy(&self) -> GetTablePolicyFluentBuilder<'_> {
+        GetTablePolicyFluentBuilder::new(self)
+    }
+
+    /// テーブルのポリシーを設定する
+    pub fn put_table_policy(&self) -> PutTablePolicyFluentBuilder<'_> {
+        PutTablePolicyFluentBuilder::new(self)
+    }
+
+    /// テーブルのポリシーを削除する
+    pub fn delete_table_policy(&self) -> DeleteTablePolicyFluentBuilder<'_> {
+        DeleteTablePolicyFluentBuilder::new(self)
     }
 }

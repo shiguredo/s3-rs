@@ -406,3 +406,192 @@ fn rejects_invalid_input() {
             .is_err()
     );
 }
+
+/// ポリシー系 6 操作のパスとボディが仕様どおりであること
+#[test]
+fn policy_operations_use_documented_paths() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let encoded = "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics";
+    let policy = r#"{"Version":"2012-10-17","Statement":[]}"#;
+
+    let get_bucket = s3tables
+        .get_table_bucket_policy()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("GetTableBucketPolicy の構築に成功すること");
+    assert_eq!(get_bucket.method, "GET");
+    assert_eq!(get_bucket.uri, format!("/buckets/{encoded}/policy"));
+    assert!(get_bucket.body.is_empty());
+
+    let put_bucket = s3tables
+        .put_table_bucket_policy()
+        .table_bucket_arn(arn)
+        .resource_policy(policy)
+        .build_request(fixed_now())
+        .expect("PutTableBucketPolicy の構築に成功すること");
+    assert_eq!(put_bucket.method, "PUT");
+    assert_eq!(put_bucket.uri, format!("/buckets/{encoded}/policy"));
+    assert_eq!(
+        std::str::from_utf8(&put_bucket.body).expect("ボディが UTF-8 であること"),
+        format!(r#"{{"resourcePolicy":"{}"}}"#, policy.replace('"', "\\\""))
+    );
+
+    let delete_bucket = s3tables
+        .delete_table_bucket_policy()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("DeleteTableBucketPolicy の構築に成功すること");
+    assert_eq!(delete_bucket.method, "DELETE");
+    assert_eq!(delete_bucket.uri, format!("/buckets/{encoded}/policy"));
+    assert!(delete_bucket.body.is_empty());
+
+    let get_table = s3tables
+        .get_table_policy()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .build_request(fixed_now())
+        .expect("GetTablePolicy の構築に成功すること");
+    assert_eq!(get_table.method, "GET");
+    assert_eq!(
+        get_table.uri,
+        format!("/tables/{encoded}/sales/orders/policy")
+    );
+    assert!(get_table.body.is_empty());
+
+    let put_table = s3tables
+        .put_table_policy()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .resource_policy(policy)
+        .build_request(fixed_now())
+        .expect("PutTablePolicy の構築に成功すること");
+    assert_eq!(put_table.method, "PUT");
+    assert_eq!(
+        put_table.uri,
+        format!("/tables/{encoded}/sales/orders/policy")
+    );
+    assert_eq!(
+        std::str::from_utf8(&put_table.body).expect("ボディが UTF-8 であること"),
+        format!(r#"{{"resourcePolicy":"{}"}}"#, policy.replace('"', "\\\""))
+    );
+
+    let delete_table = s3tables
+        .delete_table_policy()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .build_request(fixed_now())
+        .expect("DeleteTablePolicy の構築に成功すること");
+    assert_eq!(delete_table.method, "DELETE");
+    assert_eq!(
+        delete_table.uri,
+        format!("/tables/{encoded}/sales/orders/policy")
+    );
+    assert!(delete_table.body.is_empty());
+}
+
+/// ポリシーのレスポンスと空ボディの成功を解釈できること
+#[test]
+fn parses_policy_responses() {
+    let bucket =
+        shiguredo_s3tables::api::GetTableBucketPolicyFluentBuilder::parse_response(&response(
+            200,
+            vec![("content-type", "application/json")],
+            r#"{"resourcePolicy":"{\"Version\":\"2012-10-17\"}"}"#,
+        ))
+        .expect("GetTableBucketPolicy の解析に成功すること");
+    assert_eq!(bucket.resource_policy, r#"{"Version":"2012-10-17"}"#);
+
+    let table = shiguredo_s3tables::api::GetTablePolicyFluentBuilder::parse_response(&response(
+        200,
+        vec![("content-type", "application/json")],
+        r#"{"resourcePolicy":"{}"}"#,
+    ))
+    .expect("GetTablePolicy の解析に成功すること");
+    assert_eq!(table.resource_policy, "{}");
+
+    shiguredo_s3tables::api::PutTableBucketPolicyFluentBuilder::parse_response(&response(
+        200,
+        Vec::new(),
+        "",
+    ))
+    .expect("PutTableBucketPolicy の 200 を成功として扱うこと");
+    shiguredo_s3tables::api::DeleteTableBucketPolicyFluentBuilder::parse_response(&response(
+        204,
+        Vec::new(),
+        "",
+    ))
+    .expect("DeleteTableBucketPolicy の 204 を成功として扱うこと");
+    shiguredo_s3tables::api::PutTablePolicyFluentBuilder::parse_response(&response(
+        200,
+        Vec::new(),
+        "",
+    ))
+    .expect("PutTablePolicy の 200 を成功として扱うこと");
+    shiguredo_s3tables::api::DeleteTablePolicyFluentBuilder::parse_response(&response(
+        204,
+        Vec::new(),
+        "",
+    ))
+    .expect("DeleteTablePolicy の 204 を成功として扱うこと");
+
+    assert!(
+        shiguredo_s3tables::api::GetTableBucketPolicyFluentBuilder::parse_response(&response(
+            200,
+            Vec::new(),
+            "{}",
+        ))
+        .is_err()
+    );
+}
+
+/// ポリシーの制約違反はリクエストを作る前に返すこと
+#[test]
+fn rejects_invalid_policy_input() {
+    let s3tables = client("us-east-1", None);
+    let now = fixed_now();
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+
+    assert!(
+        s3tables
+            .put_table_bucket_policy()
+            .table_bucket_arn(arn)
+            .resource_policy("")
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .put_table_bucket_policy()
+            .table_bucket_arn(arn)
+            .resource_policy("x".repeat(20481))
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .put_table_policy()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .name("orders")
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .get_table_policy()
+            .table_bucket_arn(arn)
+            .name("orders")
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .get_table_bucket_policy()
+            .build_request(now)
+            .is_err()
+    );
+}

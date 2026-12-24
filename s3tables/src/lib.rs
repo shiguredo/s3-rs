@@ -6,9 +6,9 @@
 //! S3 Tables は Amazon S3 とは別のサービスである。署名の service 名は `s3tables`、
 //! プロトコルは rest-json、デフォルトのホストは `s3tables.{region}.amazonaws.com` である。
 //!
-//! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location の
-//! 管理 API である。ポリシー、暗号化設定、メンテナンス、レプリケーション、
-//! Iceberg スキーマ (`metadata`) はまだ扱わない。
+//! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location、
+//! ポリシーの管理 API である。暗号化設定、ストレージクラス設定、タグ、メンテナンス、
+//! レプリケーション、Iceberg スキーマ (`metadata`) はまだ扱わない。
 //!
 //! 仕様の出典は `shiguredo/s3-md` の `api/API_s3Buckets_*.md` と
 //! [Amazon S3 Tables API Reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Operations_Amazon_S3_Tables.html)
@@ -59,6 +59,8 @@ pub use credential::Credentials;
 pub use error::Error;
 pub use request::{S3TablesRequest, S3TablesResponse};
 pub use types::{
-    EncryptionConfiguration, ManagedTableInformation, OpenTableFormat, ReplicationInformation,
-    SseAlgorithm, StorageClass, StorageClassConfiguration, TableBucketType, TableType,
+    DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput, EncryptionConfiguration,
+    GetTableBucketPolicyOutput, GetTablePolicyOutput, ManagedTableInformation, OpenTableFormat,
+    PutTableBucketPolicyOutput, PutTablePolicyOutput, ReplicationInformation, SseAlgorithm,
+    StorageClass, StorageClassConfiguration, TableBucketType, TableType,
 };
