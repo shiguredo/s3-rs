@@ -2,7 +2,7 @@
 
 - Priority: Medium
 - Created: 2026-12-23
-- Completed: {YYYY-MM-DD}
+- Completed: 2026-12-23
 - Branch: feature/add-s3tables-encryption-storage-class
 - Polished: {YYYY-MM-DD}
 
@@ -102,3 +102,13 @@
 - GetTableStorageClass: https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_GetTableStorageClass.html
 
 > Retrieves the storage class configuration for a specific table. This allows you to view the storage class settings that apply to an individual table, which may differ from the table bucket's default configuration.
+
+## 解決方法
+
+- `s3tables/src/api/encryption.rs` に PutTableBucketEncryption、GetTableBucketEncryption、DeleteTableBucketEncryption、GetTableEncryption の Fluent Builder を追加した
+- `s3tables/src/api/storage_class.rs` に PutTableBucketStorageClass、GetTableBucketStorageClass、GetTableStorageClass の Fluent Builder を追加した
+- 入力の検証は既存の `validate_encryption` を使い、`aws:kms` で KMS キーの ARN が無い場合と `AES256` で ARN がある場合を `Error::InvalidInput` にした
+- レスポンスは `encryptionConfiguration` と `storageClassConfiguration` を読み、未知の `sseAlgorithm` と `storageClass` を `Unknown` に残す
+- 出力型、`Client` の 7 メソッド、README と `lib.rs` の未対応リストを更新した
+- `s3tables/tests/test_api.rs` にパス、ボディ、成功レスポンス、未知の列挙値、不正入力のテストを追加した
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p shiguredo_s3tables --tests`、`cargo test -p shiguredo_s3tables --doc` が通ることを確認した

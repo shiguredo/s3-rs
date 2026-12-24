@@ -2,8 +2,10 @@
 //!
 //! 各操作は Fluent Builder で署名済みリクエストを作り、レスポンス JSON をパースする。
 
+mod encryption;
 mod namespace;
 mod policy;
+mod storage_class;
 mod table;
 mod table_bucket;
 mod tags;
@@ -13,6 +15,10 @@ use std::collections::HashMap;
 use crate::error::Error;
 use crate::types::{EncryptionConfiguration, SseAlgorithm};
 
+pub use encryption::{
+    DeleteTableBucketEncryptionFluentBuilder, GetTableBucketEncryptionFluentBuilder,
+    GetTableEncryptionFluentBuilder, PutTableBucketEncryptionFluentBuilder,
+};
 pub use namespace::{
     CreateNamespaceFluentBuilder, DeleteNamespaceFluentBuilder, GetNamespaceFluentBuilder,
     ListNamespacesFluentBuilder,
@@ -21,6 +27,10 @@ pub use policy::{
     DeleteTableBucketPolicyFluentBuilder, DeleteTablePolicyFluentBuilder,
     GetTableBucketPolicyFluentBuilder, GetTablePolicyFluentBuilder,
     PutTableBucketPolicyFluentBuilder, PutTablePolicyFluentBuilder,
+};
+pub use storage_class::{
+    GetTableBucketStorageClassFluentBuilder, GetTableStorageClassFluentBuilder,
+    PutTableBucketStorageClassFluentBuilder,
 };
 pub use table::{
     CreateTableFluentBuilder, DeleteTableFluentBuilder, GetTableFluentBuilder,
