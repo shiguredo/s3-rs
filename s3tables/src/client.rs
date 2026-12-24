@@ -5,20 +5,24 @@
 use crate::api::{
     CreateNamespaceFluentBuilder, CreateTableBucketFluentBuilder, CreateTableFluentBuilder,
     DeleteNamespaceFluentBuilder, DeleteTableBucketEncryptionFluentBuilder,
-    DeleteTableBucketFluentBuilder, DeleteTableBucketPolicyFluentBuilder, DeleteTableFluentBuilder,
-    DeleteTablePolicyFluentBuilder, GetNamespaceFluentBuilder,
+    DeleteTableBucketFluentBuilder, DeleteTableBucketPolicyFluentBuilder,
+    DeleteTableBucketReplicationFluentBuilder, DeleteTableFluentBuilder,
+    DeleteTablePolicyFluentBuilder, DeleteTableReplicationFluentBuilder, GetNamespaceFluentBuilder,
     GetTableBucketEncryptionFluentBuilder, GetTableBucketFluentBuilder,
     GetTableBucketMaintenanceConfigurationFluentBuilder, GetTableBucketPolicyFluentBuilder,
-    GetTableBucketStorageClassFluentBuilder, GetTableEncryptionFluentBuilder,
-    GetTableFluentBuilder, GetTableMaintenanceConfigurationFluentBuilder,
-    GetTableMaintenanceJobStatusFluentBuilder, GetTableMetadataLocationFluentBuilder,
-    GetTablePolicyFluentBuilder, GetTableRecordExpirationConfigurationFluentBuilder,
-    GetTableRecordExpirationJobStatusFluentBuilder, GetTableStorageClassFluentBuilder,
+    GetTableBucketReplicationFluentBuilder, GetTableBucketStorageClassFluentBuilder,
+    GetTableEncryptionFluentBuilder, GetTableFluentBuilder,
+    GetTableMaintenanceConfigurationFluentBuilder, GetTableMaintenanceJobStatusFluentBuilder,
+    GetTableMetadataLocationFluentBuilder, GetTablePolicyFluentBuilder,
+    GetTableRecordExpirationConfigurationFluentBuilder,
+    GetTableRecordExpirationJobStatusFluentBuilder, GetTableReplicationFluentBuilder,
+    GetTableReplicationStatusFluentBuilder, GetTableStorageClassFluentBuilder,
     ListNamespacesFluentBuilder, ListTableBucketsFluentBuilder, ListTablesFluentBuilder,
     ListTagsForResourceFluentBuilder, PutTableBucketEncryptionFluentBuilder,
     PutTableBucketMaintenanceConfigurationFluentBuilder, PutTableBucketPolicyFluentBuilder,
-    PutTableBucketStorageClassFluentBuilder, PutTableMaintenanceConfigurationFluentBuilder,
-    PutTablePolicyFluentBuilder, PutTableRecordExpirationConfigurationFluentBuilder,
+    PutTableBucketReplicationFluentBuilder, PutTableBucketStorageClassFluentBuilder,
+    PutTableMaintenanceConfigurationFluentBuilder, PutTablePolicyFluentBuilder,
+    PutTableRecordExpirationConfigurationFluentBuilder, PutTableReplicationFluentBuilder,
     RenameTableFluentBuilder, TagResourceFluentBuilder, UntagResourceFluentBuilder,
     UpdateTableMetadataLocationFluentBuilder,
 };
@@ -367,5 +371,40 @@ impl Client {
         &self,
     ) -> GetTableRecordExpirationJobStatusFluentBuilder<'_> {
         GetTableRecordExpirationJobStatusFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのレプリケーション設定を取得する
+    pub fn get_table_bucket_replication(&self) -> GetTableBucketReplicationFluentBuilder<'_> {
+        GetTableBucketReplicationFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのレプリケーション設定を設定する
+    pub fn put_table_bucket_replication(&self) -> PutTableBucketReplicationFluentBuilder<'_> {
+        PutTableBucketReplicationFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのレプリケーション設定を削除する
+    pub fn delete_table_bucket_replication(&self) -> DeleteTableBucketReplicationFluentBuilder<'_> {
+        DeleteTableBucketReplicationFluentBuilder::new(self)
+    }
+
+    /// テーブルのレプリケーション設定を取得する
+    pub fn get_table_replication(&self) -> GetTableReplicationFluentBuilder<'_> {
+        GetTableReplicationFluentBuilder::new(self)
+    }
+
+    /// テーブルのレプリケーション設定を設定する
+    pub fn put_table_replication(&self) -> PutTableReplicationFluentBuilder<'_> {
+        PutTableReplicationFluentBuilder::new(self)
+    }
+
+    /// テーブルのレプリケーション設定を削除する
+    pub fn delete_table_replication(&self) -> DeleteTableReplicationFluentBuilder<'_> {
+        DeleteTableReplicationFluentBuilder::new(self)
+    }
+
+    /// テーブルのレプリケーション状態を取得する
+    pub fn get_table_replication_status(&self) -> GetTableReplicationStatusFluentBuilder<'_> {
+        GetTableReplicationStatusFluentBuilder::new(self)
     }
 }

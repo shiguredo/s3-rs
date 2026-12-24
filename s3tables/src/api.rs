@@ -6,6 +6,7 @@ mod encryption;
 mod maintenance;
 mod namespace;
 mod policy;
+mod replication;
 mod storage_class;
 mod table;
 mod table_bucket;
@@ -37,6 +38,12 @@ pub use policy::{
     DeleteTableBucketPolicyFluentBuilder, DeleteTablePolicyFluentBuilder,
     GetTableBucketPolicyFluentBuilder, GetTablePolicyFluentBuilder,
     PutTableBucketPolicyFluentBuilder, PutTablePolicyFluentBuilder,
+};
+pub use replication::{
+    DeleteTableBucketReplicationFluentBuilder, DeleteTableReplicationFluentBuilder,
+    GetTableBucketReplicationFluentBuilder, GetTableReplicationFluentBuilder,
+    GetTableReplicationStatusFluentBuilder, PutTableBucketReplicationFluentBuilder,
+    PutTableReplicationFluentBuilder,
 };
 pub use storage_class::{
     GetTableBucketStorageClassFluentBuilder, GetTableStorageClassFluentBuilder,

@@ -11,13 +11,15 @@ use shiguredo_s3tables::{
     IcebergPartitionSpec, IcebergSchema, IcebergSchemaV2, IcebergSnapshotManagementSettings,
     IcebergSortDirection, IcebergSortField, IcebergSortOrder,
     IcebergUnreferencedFileRemovalSettings, JobStatus, MaintenanceStatus, OpenTableFormat,
-    S3TablesResponse, SchemaField, SchemaV2Field, SchemaV2FieldType, SchemaV2FieldValue,
-    SseAlgorithm, StorageClass, StorageClassConfiguration,
+    ReplicationDestination, ReplicationStatus, S3TablesResponse, SchemaField, SchemaV2Field,
+    SchemaV2FieldType, SchemaV2FieldValue, SseAlgorithm, StorageClass, StorageClassConfiguration,
     TableBucketMaintenanceConfigurationValue, TableBucketMaintenanceSettings,
-    TableBucketMaintenanceType, TableBucketType, TableMaintenanceConfigurationValue,
-    TableMaintenanceJobType, TableMaintenanceSettings, TableMaintenanceType, TableMetadata,
+    TableBucketMaintenanceType, TableBucketReplicationConfiguration, TableBucketReplicationRule,
+    TableBucketType, TableMaintenanceConfigurationValue, TableMaintenanceJobType,
+    TableMaintenanceSettings, TableMaintenanceType, TableMetadata,
     TableRecordExpirationConfigurationValue, TableRecordExpirationJobStatus,
-    TableRecordExpirationSettings, TableRecordExpirationStatus,
+    TableRecordExpirationSettings, TableRecordExpirationStatus, TableReplicationConfiguration,
+    TableReplicationRule,
 };
 
 const ACCESS_KEY: &str = "AKIAIOSFODNN7EXAMPLE";
@@ -1714,4 +1716,395 @@ fn rejects_invalid_maintenance_input() {
             .build_request(now)
             .is_err()
     );
+}
+
+/// レプリケーション系 7 操作のパス、クエリ、ボディが仕様どおりであること
+#[test]
+fn replication_operations_use_documented_paths() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let table_arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics/table/orders";
+    let destination_arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/backup";
+    let role = "arn:aws:iam::123456789012:role/replication";
+    let encoded = "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics";
+    let encoded_table =
+        "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics%2Ftable%2Forders";
+
+    let get_bucket = s3tables
+        .get_table_bucket_replication()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("GetTableBucketReplication の構築に成功すること");
+    assert_eq!(get_bucket.method, "GET");
+    assert_eq!(
+        get_bucket.uri,
+        format!("/table-bucket-replication?tableBucketARN={encoded}")
+    );
+
+    let destination = ReplicationDestination::builder()
+        .destination_table_bucket_arn(destination_arn)
+        .build()
+        .expect("レプリケーション先の構築に成功すること");
+    let bucket_configuration = TableBucketReplicationConfiguration::builder()
+        .role(role)
+        .rules(
+            TableBucketReplicationRule::builder()
+                .destinations(destination)
+                .build()
+                .expect("テーブルバケットのルールの構築に成功すること"),
+        )
+        .build()
+        .expect("テーブルバケットのレプリケーション設定の構築に成功すること");
+    let put_bucket = s3tables
+        .put_table_bucket_replication()
+        .table_bucket_arn(arn)
+        .version_token("v1")
+        .configuration(bucket_configuration)
+        .build_request(fixed_now())
+        .expect("PutTableBucketReplication の構築に成功すること");
+    assert_eq!(put_bucket.method, "PUT");
+    assert_eq!(
+        put_bucket.uri,
+        format!("/table-bucket-replication?tableBucketARN={encoded}&versionToken=v1")
+    );
+    assert_eq!(
+        std::str::from_utf8(&put_bucket.body).expect("ボディが UTF-8 であること"),
+        format!(
+            r#"{{"configuration":{{"role":"{role}","rules":[{{"destinations":[{{"destinationTableBucketARN":"{destination_arn}"}}]}}]}}}}"#
+        )
+    );
+
+    let delete_bucket = s3tables
+        .delete_table_bucket_replication()
+        .table_bucket_arn(arn)
+        .version_token("v1")
+        .build_request(fixed_now())
+        .expect("DeleteTableBucketReplication の構築に成功すること");
+    assert_eq!(delete_bucket.method, "DELETE");
+    assert_eq!(
+        delete_bucket.uri,
+        format!("/table-bucket-replication?tableBucketARN={encoded}&versionToken=v1")
+    );
+    assert!(delete_bucket.body.is_empty());
+
+    let get_table = s3tables
+        .get_table_replication()
+        .table_arn(table_arn)
+        .build_request(fixed_now())
+        .expect("GetTableReplication の構築に成功すること");
+    assert_eq!(get_table.method, "GET");
+    assert_eq!(
+        get_table.uri,
+        format!("/table-replication?tableArn={encoded_table}")
+    );
+
+    let table_destination = ReplicationDestination::builder()
+        .destination_table_bucket_arn(destination_arn)
+        .build()
+        .expect("レプリケーション先の構築に成功すること");
+    let table_configuration = TableReplicationConfiguration::builder()
+        .role(role)
+        .rules(
+            TableReplicationRule::builder()
+                .destinations(table_destination)
+                .build()
+                .expect("テーブルのルールの構築に成功すること"),
+        )
+        .build()
+        .expect("テーブルのレプリケーション設定の構築に成功すること");
+    let put_table = s3tables
+        .put_table_replication()
+        .table_arn(table_arn)
+        .version_token("v1")
+        .configuration(table_configuration)
+        .build_request(fixed_now())
+        .expect("PutTableReplication の構築に成功すること");
+    assert_eq!(put_table.method, "PUT");
+    assert_eq!(
+        put_table.uri,
+        format!("/table-replication?tableArn={encoded_table}&versionToken=v1")
+    );
+    assert_eq!(
+        std::str::from_utf8(&put_table.body).expect("ボディが UTF-8 であること"),
+        format!(
+            r#"{{"configuration":{{"role":"{role}","rules":[{{"destinations":[{{"destinationTableBucketARN":"{destination_arn}"}}]}}]}}}}"#
+        )
+    );
+
+    let delete_table = s3tables
+        .delete_table_replication()
+        .table_arn(table_arn)
+        .version_token("v1")
+        .build_request(fixed_now())
+        .expect("DeleteTableReplication の構築に成功すること");
+    assert_eq!(delete_table.method, "DELETE");
+    assert_eq!(
+        delete_table.uri,
+        format!("/table-replication?tableArn={encoded_table}&versionToken=v1")
+    );
+    assert!(delete_table.body.is_empty());
+
+    let status = s3tables
+        .get_table_replication_status()
+        .table_arn(table_arn)
+        .build_request(fixed_now())
+        .expect("GetTableReplicationStatus の構築に成功すること");
+    assert_eq!(status.method, "GET");
+    assert_eq!(
+        status.uri,
+        format!("/replication-status?tableArn={encoded_table}")
+    );
+}
+
+/// レプリケーションのレスポンスを解釈できること
+#[test]
+fn parses_replication_responses() {
+    let role = "arn:aws:iam::123456789012:role/replication";
+    let destination = "arn:aws:s3tables:us-east-1:123456789012:bucket/backup";
+
+    let bucket = shiguredo_s3tables::api::GetTableBucketReplicationFluentBuilder::parse_response(
+        &response(
+            200,
+            vec![("content-type", "application/json")],
+            r#"{"configuration":{"role":"arn:aws:iam::123456789012:role/replication","rules":[{"destinations":[{"destinationTableBucketARN":"arn:aws:s3tables:us-east-1:123456789012:bucket/backup"}]}]},"versionToken":"v1"}"#,
+        ),
+    )
+    .expect("GetTableBucketReplication の解析に成功すること");
+    assert_eq!(bucket.version_token, "v1");
+    let configuration = bucket.configuration.expect("設定があること");
+    assert_eq!(configuration.role, role);
+    assert_eq!(configuration.rules.len(), 1);
+    assert_eq!(
+        configuration.rules[0].destinations[0].destination_table_bucket_arn,
+        destination
+    );
+
+    let table = shiguredo_s3tables::api::GetTableReplicationFluentBuilder::parse_response(
+        &response(
+            200,
+            Vec::new(),
+            r#"{"configuration":{"role":"arn:aws:iam::123456789012:role/replication","rules":[{"destinations":[{"destinationTableBucketARN":"arn:aws:s3tables:us-east-1:123456789012:bucket/backup"}]}]},"versionToken":"v2"}"#,
+        ),
+    )
+    .expect("GetTableReplication の解析に成功すること");
+    assert_eq!(table.version_token, "v2");
+    assert_eq!(
+        table.configuration.expect("設定があること").rules[0].destinations[0]
+            .destination_table_bucket_arn,
+        destination
+    );
+
+    let put_bucket =
+        shiguredo_s3tables::api::PutTableBucketReplicationFluentBuilder::parse_response(&response(
+            200,
+            Vec::new(),
+            r#"{"status":"Success","versionToken":"v3"}"#,
+        ))
+        .expect("PutTableBucketReplication の解析に成功すること");
+    assert_eq!(put_bucket.status, "Success");
+    assert_eq!(put_bucket.version_token, "v3");
+
+    let put_table =
+        shiguredo_s3tables::api::PutTableReplicationFluentBuilder::parse_response(&response(
+            200,
+            Vec::new(),
+            r#"{"status":"Success","versionToken":"v4"}"#,
+        ))
+        .expect("PutTableReplication の解析に成功すること");
+    assert_eq!(put_table.status, "Success");
+    assert_eq!(put_table.version_token, "v4");
+
+    let status = shiguredo_s3tables::api::GetTableReplicationStatusFluentBuilder::parse_response(
+        &response(
+            200,
+            Vec::new(),
+            r#"{"destinations":[{"replicationStatus":"completed","destinationTableBucketArn":"arn:aws:s3tables:us-east-1:123456789012:bucket/backup","destinationTableArn":"arn:aws:s3tables:us-east-1:123456789012:bucket/backup/table/orders","lastSuccessfulReplicatedUpdate":{"metadataLocation":"s3://warehouse/metadata/0001.json","timestamp":"2024-01-15T12:30:45Z"},"failureMessage":"none"},{"replicationStatus":"future","destinationTableBucketArn":"arn:aws:s3tables:us-east-1:123456789012:bucket/other"}],"sourceTableArn":"arn:src"}"#,
+        ),
+    )
+    .expect("GetTableReplicationStatus の解析に成功すること");
+    assert_eq!(status.source_table_arn, "arn:src");
+    assert_eq!(status.destinations.len(), 2);
+    let completed = &status.destinations[0];
+    assert_eq!(completed.replication_status, ReplicationStatus::Completed);
+    assert_eq!(
+        completed.destination_table_arn.as_deref(),
+        Some("arn:aws:s3tables:us-east-1:123456789012:bucket/backup/table/orders")
+    );
+    assert_eq!(completed.failure_message.as_deref(), Some("none"));
+    let update = completed
+        .last_successful_replicated_update
+        .as_ref()
+        .expect("更新があること");
+    assert_eq!(
+        update.metadata_location,
+        "s3://warehouse/metadata/0001.json"
+    );
+    assert_eq!(
+        update.timestamp,
+        UNIX_EPOCH + Duration::from_secs(1_705_321_845)
+    );
+    assert_eq!(
+        status.destinations[1].replication_status,
+        ReplicationStatus::Unknown("future".to_string())
+    );
+
+    shiguredo_s3tables::api::DeleteTableBucketReplicationFluentBuilder::parse_response(&response(
+        204,
+        Vec::new(),
+        "",
+    ))
+    .expect("DeleteTableBucketReplication の 204 を成功として扱うこと");
+    shiguredo_s3tables::api::DeleteTableReplicationFluentBuilder::parse_response(&response(
+        204,
+        Vec::new(),
+        "",
+    ))
+    .expect("DeleteTableReplication の 204 を成功として扱うこと");
+}
+
+/// レプリケーションの制約違反はリクエストを作る前に返すこと
+#[test]
+fn rejects_invalid_replication_input() {
+    let s3tables = client("us-east-1", None);
+    let now = fixed_now();
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let table_arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics/table/orders";
+    let destination = ReplicationDestination::builder()
+        .destination_table_bucket_arn("arn:aws:s3tables:us-east-1:123456789012:bucket/backup")
+        .build()
+        .expect("レプリケーション先の構築に成功すること");
+
+    // role が 20 文字未満
+    let short_role = TableBucketReplicationConfiguration::builder()
+        .role("arn:short")
+        .rules(
+            TableBucketReplicationRule::builder()
+                .destinations(destination.clone())
+                .build()
+                .expect("テーブルバケットのルールの構築に成功すること"),
+        )
+        .build()
+        .expect("テーブルバケットのレプリケーション設定の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_bucket_replication()
+            .table_bucket_arn(arn)
+            .configuration(short_role)
+            .build_request(now)
+            .is_err()
+    );
+
+    // rules が 0 個
+    let zero_rules = TableBucketReplicationConfiguration::builder()
+        .role("arn:aws:iam::123456789012:role/replication")
+        .set_rules(Some(Vec::new()))
+        .build()
+        .expect("テーブルバケットのレプリケーション設定の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_bucket_replication()
+            .table_bucket_arn(arn)
+            .configuration(zero_rules)
+            .build_request(now)
+            .is_err()
+    );
+
+    // destinations が 0 個
+    let zero_destinations = TableBucketReplicationConfiguration::builder()
+        .role("arn:aws:iam::123456789012:role/replication")
+        .rules(
+            TableBucketReplicationRule::builder()
+                .set_destinations(Some(Vec::new()))
+                .build()
+                .expect("テーブルバケットのルールの構築に成功すること"),
+        )
+        .build()
+        .expect("テーブルバケットのレプリケーション設定の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_bucket_replication()
+            .table_bucket_arn(arn)
+            .configuration(zero_destinations)
+            .build_request(now)
+            .is_err()
+    );
+
+    // configuration が未指定
+    assert!(
+        s3tables
+            .put_table_bucket_replication()
+            .table_bucket_arn(arn)
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .put_table_replication()
+            .table_arn(table_arn)
+            .build_request(now)
+            .is_err()
+    );
+
+    // version token が空文字列
+    let table_configuration = TableReplicationConfiguration::builder()
+        .role("arn:aws:iam::123456789012:role/replication")
+        .rules(
+            TableReplicationRule::builder()
+                .destinations(destination)
+                .build()
+                .expect("テーブルのルールの構築に成功すること"),
+        )
+        .build()
+        .expect("テーブルのレプリケーション設定の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_replication()
+            .table_arn(table_arn)
+            .version_token("")
+            .configuration(table_configuration)
+            .build_request(now)
+            .is_err()
+    );
+
+    // テーブルの Delete は version token が必須
+    assert!(
+        s3tables
+            .delete_table_replication()
+            .table_arn(table_arn)
+            .build_request(now)
+            .is_err()
+    );
+    // テーブルバケットの Delete は version token が任意
+    assert!(
+        s3tables
+            .delete_table_bucket_replication()
+            .table_bucket_arn(arn)
+            .build_request(now)
+            .is_ok()
+    );
+
+    // ARN が未指定
+    assert!(
+        s3tables
+            .get_table_bucket_replication()
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .get_table_replication_status()
+            .build_request(now)
+            .is_err()
+    );
+
+    // ビルダーの必須フィールドの欠落
+    assert!(ReplicationDestination::builder().build().is_err());
+    assert!(TableBucketReplicationRule::builder().build().is_err());
+    assert!(
+        TableBucketReplicationConfiguration::builder()
+            .build()
+            .is_err()
+    );
+    assert!(TableReplicationRule::builder().build().is_err());
+    assert!(TableReplicationConfiguration::builder().build().is_err());
 }
