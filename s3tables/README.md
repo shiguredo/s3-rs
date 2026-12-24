@@ -49,8 +49,11 @@ Amazon S3 Tables は Amazon S3 とは別のサービスです。署名の servic
 | GetTablePolicy | `client.get_table_policy()` |
 | PutTablePolicy | `client.put_table_policy()` |
 | DeleteTablePolicy | `client.delete_table_policy()` |
+| ListTagsForResource | `client.list_tags_for_resource()` |
+| TagResource | `client.tag_resource()` |
+| UntagResource | `client.untag_resource()` |
 
-CreateTable の Iceberg `metadata`、暗号化設定の取得と更新、ストレージクラス設定の取得と更新、タグ、メンテナンス、レコード有効期限、レプリケーションはまだ実装していません。
+CreateTable の Iceberg `metadata`、暗号化設定の取得と更新、ストレージクラス設定の取得と更新、メンテナンス、レコード有効期限、レプリケーションはまだ実装していません。
 
 kikyo-local のようにパス配下で提供されるサービスには、エンドポイントへベースパスを含めます。
 

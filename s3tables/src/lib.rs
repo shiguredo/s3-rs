@@ -7,7 +7,7 @@
 //! プロトコルは rest-json、デフォルトのホストは `s3tables.{region}.amazonaws.com` である。
 //!
 //! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location、
-//! ポリシーの管理 API である。暗号化設定、ストレージクラス設定、タグ、メンテナンス、
+//! ポリシー、タグの管理 API である。暗号化設定、ストレージクラス設定、メンテナンス、
 //! レプリケーション、Iceberg スキーマ (`metadata`) はまだ扱わない。
 //!
 //! 仕様の出典は `shiguredo/s3-md` の `api/API_s3Buckets_*.md` と
@@ -60,7 +60,8 @@ pub use error::Error;
 pub use request::{S3TablesRequest, S3TablesResponse};
 pub use types::{
     DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput, EncryptionConfiguration,
-    GetTableBucketPolicyOutput, GetTablePolicyOutput, ManagedTableInformation, OpenTableFormat,
-    PutTableBucketPolicyOutput, PutTablePolicyOutput, ReplicationInformation, SseAlgorithm,
-    StorageClass, StorageClassConfiguration, TableBucketType, TableType,
+    GetTableBucketPolicyOutput, GetTablePolicyOutput, ListTagsForResourceOutput,
+    ManagedTableInformation, OpenTableFormat, PutTableBucketPolicyOutput, PutTablePolicyOutput,
+    ReplicationInformation, SseAlgorithm, StorageClass, StorageClassConfiguration, TableBucketType,
+    TableType, TagResourceOutput, UntagResourceOutput,
 };
