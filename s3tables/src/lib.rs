@@ -7,9 +7,8 @@
 //! プロトコルは rest-json、デフォルトのホストは `s3tables.{region}.amazonaws.com` である。
 //!
 //! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location、
-//! ポリシー、タグ、暗号化設定、ストレージクラス設定の管理 API と、
-//! `CreateTable` の Iceberg `metadata` である。メンテナンス、レコード有効期限、
-//! レプリケーションはまだ扱わない。
+//! ポリシー、タグ、暗号化設定、ストレージクラス設定、メンテナンス、レコード有効期限の
+//! 管理 API と、`CreateTable` の Iceberg `metadata` である。レプリケーションはまだ扱わない。
 //!
 //! 仕様の出典は `shiguredo/s3-md` の `api/API_s3Buckets_*.md` と
 //! [Amazon S3 Tables API Reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Operations_Amazon_S3_Tables.html)
@@ -61,16 +60,33 @@ pub use error::Error;
 pub use request::{S3TablesRequest, S3TablesResponse};
 pub use types::{
     DeleteTableBucketEncryptionOutput, DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput,
-    EncryptionConfiguration, GetTableBucketEncryptionOutput, GetTableBucketPolicyOutput,
-    GetTableBucketStorageClassOutput, GetTableEncryptionOutput, GetTablePolicyOutput,
-    GetTableStorageClassOutput, IcebergMetadata, IcebergMetadataBuilder, IcebergNullOrder,
-    IcebergPartitionField, IcebergPartitionFieldBuilder, IcebergPartitionSpec,
-    IcebergPartitionSpecBuilder, IcebergSchema, IcebergSchemaBuilder, IcebergSchemaV2,
-    IcebergSchemaV2Builder, IcebergSortDirection, IcebergSortField, IcebergSortFieldBuilder,
-    IcebergSortOrder, IcebergSortOrderBuilder, ListTagsForResourceOutput, ManagedTableInformation,
-    OpenTableFormat, PutTableBucketEncryptionOutput, PutTableBucketPolicyOutput,
-    PutTableBucketStorageClassOutput, PutTablePolicyOutput, ReplicationInformation, SchemaField,
+    EncryptionConfiguration, GetTableBucketEncryptionOutput,
+    GetTableBucketMaintenanceConfigurationOutput, GetTableBucketOutput, GetTableBucketPolicyOutput,
+    GetTableBucketStorageClassOutput, GetTableEncryptionOutput,
+    GetTableMaintenanceConfigurationOutput, GetTableMaintenanceJobStatusOutput,
+    GetTablePolicyOutput, GetTableRecordExpirationConfigurationOutput,
+    GetTableRecordExpirationJobStatusOutput, GetTableStorageClassOutput, IcebergCompactionSettings,
+    IcebergCompactionSettingsBuilder, IcebergCompactionStrategy, IcebergMetadata,
+    IcebergMetadataBuilder, IcebergNullOrder, IcebergPartitionField, IcebergPartitionFieldBuilder,
+    IcebergPartitionSpec, IcebergPartitionSpecBuilder, IcebergSchema, IcebergSchemaBuilder,
+    IcebergSchemaV2, IcebergSchemaV2Builder, IcebergSnapshotManagementSettings,
+    IcebergSnapshotManagementSettingsBuilder, IcebergSortDirection, IcebergSortField,
+    IcebergSortFieldBuilder, IcebergSortOrder, IcebergSortOrderBuilder,
+    IcebergUnreferencedFileRemovalSettings, IcebergUnreferencedFileRemovalSettingsBuilder,
+    JobStatus, ListTagsForResourceOutput, MaintenanceStatus, ManagedTableInformation,
+    OpenTableFormat, PutTableBucketEncryptionOutput, PutTableBucketMaintenanceConfigurationOutput,
+    PutTableBucketPolicyOutput, PutTableBucketStorageClassOutput,
+    PutTableMaintenanceConfigurationOutput, PutTablePolicyOutput,
+    PutTableRecordExpirationConfigurationOutput, ReplicationInformation, SchemaField,
     SchemaFieldBuilder, SchemaV2Field, SchemaV2FieldBuilder, SchemaV2FieldType, SchemaV2FieldValue,
-    SseAlgorithm, StorageClass, StorageClassConfiguration, TableBucketType, TableMetadata,
-    TableType, TagResourceOutput, UntagResourceOutput,
+    SseAlgorithm, StorageClass, StorageClassConfiguration,
+    TableBucketMaintenanceConfigurationValue, TableBucketMaintenanceConfigurationValueBuilder,
+    TableBucketMaintenanceSettings, TableBucketMaintenanceType, TableBucketType,
+    TableMaintenanceConfigurationValue, TableMaintenanceConfigurationValueBuilder,
+    TableMaintenanceJobStatusValue, TableMaintenanceJobType, TableMaintenanceSettings,
+    TableMaintenanceType, TableMetadata, TableRecordExpirationConfigurationValue,
+    TableRecordExpirationConfigurationValueBuilder, TableRecordExpirationJobMetrics,
+    TableRecordExpirationJobStatus, TableRecordExpirationSettings,
+    TableRecordExpirationSettingsBuilder, TableRecordExpirationStatus, TableType,
+    TagResourceOutput, UntagResourceOutput,
 };

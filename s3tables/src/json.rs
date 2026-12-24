@@ -138,6 +138,81 @@ pub(crate) fn opt_string_map(
     Ok(Some(map))
 }
 
+/// オブジェクトのメンバーを名前と値の組で返す
+///
+/// union のメンバー名を調べるときのように、メンバーを 1 個ずつ見たい場合に使う。
+pub(crate) fn object_members<'text, 'raw>(
+    value: RawJsonValue<'text, 'raw>,
+) -> Result<Vec<(String, RawJsonValue<'text, 'raw>)>, Error> {
+    let mut members = Vec::new();
+    for (key, member) in value
+        .to_object()
+        .map_err(|error| Error::InvalidResponse(format!("invalid JSON object: {error}")))?
+    {
+        let key = key
+            .to_unquoted_string_str()
+            .map_err(|error| Error::InvalidResponse(format!("invalid JSON object key: {error}")))?
+            .into_owned();
+        members.push((key, member));
+    }
+    Ok(members)
+}
+
+/// 列挙値をキーにする map メンバーを返す
+///
+/// キーは文字列から列挙値へ変換し、値は `parse_value` でパースする。
+/// メンバーが無い、または JSON null のときはエラーにする。
+pub(crate) fn req_map<'text, 'raw, K, V>(
+    value: RawJsonValue<'text, 'raw>,
+    name: &str,
+    parse_key: impl Fn(&str) -> K,
+    mut parse_value: impl FnMut(RawJsonValue<'text, 'raw>) -> Result<V, Error>,
+) -> Result<HashMap<K, V>, Error>
+where
+    K: Eq + std::hash::Hash,
+{
+    let Some(member) = present_member(value, name)? else {
+        return Err(missing_member(name));
+    };
+    let mut map = HashMap::new();
+    for (key, element) in member
+        .to_object()
+        .map_err(|error| member_error(name, error))?
+    {
+        let key = key
+            .to_unquoted_string_str()
+            .map_err(|error| member_error(name, error))?;
+        map.insert(parse_key(&key), parse_value(element)?);
+    }
+    Ok(map)
+}
+
+/// 整数メンバーを返す。無い、または JSON null のときは `None`
+pub(crate) fn opt_i32(value: RawJsonValue<'_, '_>, name: &str) -> Result<Option<i32>, Error> {
+    let Some(member) = present_member(value, name)? else {
+        return Ok(None);
+    };
+    let text = member
+        .as_integer_str()
+        .map_err(|error| member_error(name, error))?;
+    text.parse::<i32>()
+        .map(Some)
+        .map_err(|error| Error::InvalidResponse(format!("invalid integer {name}: {error}")))
+}
+
+/// 64 ビット整数メンバーを返す。無い、または JSON null のときは `None`
+pub(crate) fn opt_i64(value: RawJsonValue<'_, '_>, name: &str) -> Result<Option<i64>, Error> {
+    let Some(member) = present_member(value, name)? else {
+        return Ok(None);
+    };
+    let text = member
+        .as_integer_str()
+        .map_err(|error| member_error(name, error))?;
+    text.parse::<i64>()
+        .map(Some)
+        .map_err(|error| Error::InvalidResponse(format!("invalid integer {name}: {error}")))
+}
+
 /// timestamp メンバーを返す
 ///
 /// 文字列は RFC 3339、数値は epoch 秒として読む。

@@ -3,6 +3,7 @@
 //! 各操作は Fluent Builder で署名済みリクエストを作り、レスポンス JSON をパースする。
 
 mod encryption;
+mod maintenance;
 mod namespace;
 mod policy;
 mod storage_class;
@@ -18,6 +19,15 @@ use crate::types::{EncryptionConfiguration, SseAlgorithm};
 pub use encryption::{
     DeleteTableBucketEncryptionFluentBuilder, GetTableBucketEncryptionFluentBuilder,
     GetTableEncryptionFluentBuilder, PutTableBucketEncryptionFluentBuilder,
+};
+pub use maintenance::{
+    GetTableBucketMaintenanceConfigurationFluentBuilder,
+    GetTableMaintenanceConfigurationFluentBuilder, GetTableMaintenanceJobStatusFluentBuilder,
+    GetTableRecordExpirationConfigurationFluentBuilder,
+    GetTableRecordExpirationJobStatusFluentBuilder,
+    PutTableBucketMaintenanceConfigurationFluentBuilder,
+    PutTableMaintenanceConfigurationFluentBuilder,
+    PutTableRecordExpirationConfigurationFluentBuilder,
 };
 pub use namespace::{
     CreateNamespaceFluentBuilder, DeleteNamespaceFluentBuilder, GetNamespaceFluentBuilder,

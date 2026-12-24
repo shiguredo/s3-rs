@@ -2,7 +2,7 @@
 
 - Priority: Medium
 - Created: 2026-12-23
-- Completed: {YYYY-MM-DD}
+- Completed: 2026-12-23
 - Branch: feature/add-s3tables-maintenance
 - Polished: {YYYY-MM-DD}
 
@@ -134,3 +134,18 @@
 - GetTableRecordExpirationJobStatus: https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_GetTableRecordExpirationJobStatus.html
 
 > Retrieves the status, metrics, and details of the latest record expiration job for a table. This includes when the job ran, and whether it succeeded or failed. If the job ran successfully, this also includes statistics about the records that were removed.
+
+## 解決方法
+
+- `s3tables/src/api/maintenance.rs` に 8 操作の Fluent Builder を追加した
+  - GetTableBucketMaintenanceConfiguration / PutTableBucketMaintenanceConfiguration
+  - GetTableMaintenanceConfiguration / PutTableMaintenanceConfiguration / GetTableMaintenanceJobStatus
+  - GetTableRecordExpirationConfiguration / PutTableRecordExpirationConfiguration / GetTableRecordExpirationJobStatus
+- `s3tables/src/types/maintenance.rs` にメンテナンス設定、union、ジョブ状態、レコード有効期限設定、メトリクスの型とビルダーを追加した
+- `types/enums.rs` に `TableBucketMaintenanceType`、`TableMaintenanceType`、`TableMaintenanceJobType`、`MaintenanceStatus`、`JobStatus`、`TableRecordExpirationStatus`、`TableRecordExpirationJobStatus`、`IcebergCompactionStrategy` を追加した。`JobStatus` は `Not_Yet_Run`、`TableRecordExpirationJobStatus` は `NotYetRun` とワイヤ上の表記が異なるため、それぞれ別の型として扱う
+- `json.rs` に列挙値のキーを持つ map を読む `req_map`、union のメンバーを調べる `object_members`、整数を読む `opt_i32` と `opt_i64` を追加した
+- 設定値の数値は 1 以上 `i32` の最大値以下で検証し、union の `Unknown` はリクエストに使えないため `Error::InvalidInput` にした
+- レスポンスの map はキーが未知でも `Unknown` として読み、union も未知のメンバーだけのときは `Unknown` にする
+- 出力型、`Client` の 8 メソッド、README と `lib.rs` の未対応リストを更新した
+- `s3tables/tests/test_api.rs` にパス、クエリ、ボディ、成功レスポンス、未知の列挙値、union、数値の制約違反のテストを追加した
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p shiguredo_s3tables --tests`、`cargo test -p shiguredo_s3tables --doc` が通ることを確認した
