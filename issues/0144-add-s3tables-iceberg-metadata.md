@@ -2,7 +2,7 @@
 
 - Priority: Medium
 - Created: 2026-12-23
-- Completed: {YYYY-MM-DD}
+- Completed: 2026-12-23
 - Branch: feature/add-s3tables-iceberg-metadata
 - Polished: {YYYY-MM-DD}
 
@@ -97,3 +97,16 @@
 - IcebergSortOrder: https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_IcebergSortOrder.html
 
 > Contains details about the sort order of an Iceberg table.
+
+## 解決方法
+
+- `s3tables/src/types/iceberg.rs` を新設し、`TableMetadata`、`IcebergMetadata`、`IcebergSchema`、`IcebergSchemaV2`、`IcebergPartitionSpec`、`IcebergPartitionField`、`IcebergSortOrder`、`IcebergSortField`、`SchemaField`、`SchemaV2Field` と、それぞれのビルダーを追加した。必須フィールドの欠落はビルダーの `build` で `Error::InvalidInput` にする
+- `SchemaV2Field.r#type` は `SchemaV2FieldValue` (`Primitive(String)` と `Json(String)`) で表し、`Json` は `build_request` で `nojson` により JSON として解釈できることを確認してから埋め込む
+- `IcebergSchemaV2.r#type` は aws-sdk-rust の型名に合わせて `SchemaV2FieldType` (`Struct` と `Unknown(String)`) にした。aws-sdk-rust は `SchemaV2Field.r#type` を `aws_smithy_types::Document` として生成するため、このクレートでは `SchemaV2FieldValue` を用意して区別した
+- JSON のメンバー名は camelCase (`schemaV2`、`partitionSpec`、`writeOrder`) と kebab-case (`schema-id`、`identifier-field-ids`、`spec-id`、`source-id`、`field-id`、`order-id`、`null-order`) を仕様のとおりに出力する。出力順は aws-sdk-rust のシリアライザに合わせた
+- `properties` はキーを昇順に並べて出力し、署名を決定的にした
+- `TableMetadata::Unknown` はリクエストに使えないため `Error::InvalidInput` にする。`TableMetadata` は aws-sdk-rust と同じく `Box` を使わない形を保つため、`clippy::large_enum_variant` を許可した
+- `CreateTableFluentBuilder` に `metadata`、`set_metadata`、`get_metadata` を追加し、リクエストボディの `format` と `name` の間に `metadata` を出力する
+- 新しい型を `types.rs` と `lib.rs` で公開し、README と `lib.rs` の未対応リストを更新した
+- `s3tables/tests/test_api.rs` に完全な metadata のボディ、プリミティブ型と `required` の既定値、未知のユニオンメンバー、壊れた JSON、必須フィールド欠落のテストを追加した
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p shiguredo_s3tables --tests`、`cargo test -p shiguredo_s3tables --doc` が通ることを確認した
