@@ -6,7 +6,15 @@
 use std::collections::HashMap;
 use std::time::SystemTime;
 
-use super::enums::{OpenTableFormat, TableBucketType, TableType};
+use super::enums::{
+    OpenTableFormat, TableBucketMaintenanceType, TableBucketType, TableMaintenanceJobType,
+    TableMaintenanceType, TableRecordExpirationJobStatus, TableType,
+};
+use super::maintenance::{
+    TableBucketMaintenanceConfigurationValue, TableMaintenanceConfigurationValue,
+    TableMaintenanceJobStatusValue, TableRecordExpirationConfigurationValue,
+    TableRecordExpirationJobMetrics,
+};
 use super::model::{EncryptionConfiguration, ManagedTableInformation, StorageClassConfiguration};
 
 /// CreateTableBucket の結果
@@ -316,4 +324,64 @@ pub struct GetTableBucketStorageClassOutput {
 pub struct GetTableStorageClassOutput {
     /// テーブルのストレージクラス設定
     pub storage_class_configuration: Option<StorageClassConfiguration>,
+}
+
+/// PutTableBucketMaintenanceConfiguration の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableBucketMaintenanceConfigurationOutput {}
+
+/// GetTableBucketMaintenanceConfiguration の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableBucketMaintenanceConfigurationOutput {
+    /// テーブルバケットの ARN
+    pub table_bucket_arn: String,
+    /// メンテナンス種別ごとの設定
+    pub configuration:
+        HashMap<TableBucketMaintenanceType, TableBucketMaintenanceConfigurationValue>,
+}
+
+/// PutTableMaintenanceConfiguration の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableMaintenanceConfigurationOutput {}
+
+/// GetTableMaintenanceConfiguration の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableMaintenanceConfigurationOutput {
+    /// テーブルの ARN
+    pub table_arn: String,
+    /// メンテナンス種別ごとの設定
+    pub configuration: HashMap<TableMaintenanceType, TableMaintenanceConfigurationValue>,
+}
+
+/// GetTableMaintenanceJobStatus の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableMaintenanceJobStatusOutput {
+    /// テーブルの ARN
+    pub table_arn: String,
+    /// メンテナンスジョブ種別ごとの状態
+    pub status: HashMap<TableMaintenanceJobType, TableMaintenanceJobStatusValue>,
+}
+
+/// GetTableRecordExpirationConfiguration の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableRecordExpirationConfigurationOutput {
+    /// レコード有効期限設定
+    pub configuration: Option<TableRecordExpirationConfigurationValue>,
+}
+
+/// PutTableRecordExpirationConfiguration の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableRecordExpirationConfigurationOutput {}
+
+/// GetTableRecordExpirationJobStatus の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableRecordExpirationJobStatusOutput {
+    /// 直近のジョブの状態
+    pub status: TableRecordExpirationJobStatus,
+    /// ジョブが最後に実行された日時
+    pub last_run_timestamp: Option<SystemTime>,
+    /// ジョブが失敗した場合の失敗メッセージ
+    pub failure_message: Option<String>,
+    /// 直近のジョブのメトリクス
+    pub metrics: Option<TableRecordExpirationJobMetrics>,
 }

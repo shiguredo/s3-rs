@@ -59,9 +59,17 @@ Amazon S3 Tables は Amazon S3 とは別のサービスです。署名の servic
 | PutTableBucketStorageClass | `client.put_table_bucket_storage_class()` |
 | GetTableBucketStorageClass | `client.get_table_bucket_storage_class()` |
 | GetTableStorageClass | `client.get_table_storage_class()` |
+| GetTableBucketMaintenanceConfiguration | `client.get_table_bucket_maintenance_configuration()` |
+| PutTableBucketMaintenanceConfiguration | `client.put_table_bucket_maintenance_configuration()` |
+| GetTableMaintenanceConfiguration | `client.get_table_maintenance_configuration()` |
+| PutTableMaintenanceConfiguration | `client.put_table_maintenance_configuration()` |
+| GetTableMaintenanceJobStatus | `client.get_table_maintenance_job_status()` |
+| GetTableRecordExpirationConfiguration | `client.get_table_record_expiration_configuration()` |
+| PutTableRecordExpirationConfiguration | `client.put_table_record_expiration_configuration()` |
+| GetTableRecordExpirationJobStatus | `client.get_table_record_expiration_job_status()` |
 
 `CreateTable` の Iceberg `metadata` (スキーマ、パーティション仕様、書き込み順序、プロパティ) に対応しています。
-メンテナンス、レコード有効期限、レプリケーションはまだ実装していません。
+レプリケーションはまだ実装していません。
 
 kikyo-local のようにパス配下で提供されるサービスには、エンドポイントへベースパスを含めます。
 

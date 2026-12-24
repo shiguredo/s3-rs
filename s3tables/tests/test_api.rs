@@ -6,11 +6,18 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use shiguredo_s3tables::{
-    Client, Config, Credentials, EncryptionConfiguration, IcebergMetadata, IcebergNullOrder,
-    IcebergPartitionField, IcebergPartitionSpec, IcebergSchema, IcebergSchemaV2,
-    IcebergSortDirection, IcebergSortField, IcebergSortOrder, OpenTableFormat, S3TablesResponse,
-    SchemaField, SchemaV2Field, SchemaV2FieldType, SchemaV2FieldValue, SseAlgorithm, StorageClass,
-    StorageClassConfiguration, TableBucketType, TableMetadata,
+    Client, Config, Credentials, EncryptionConfiguration, IcebergCompactionSettings,
+    IcebergCompactionStrategy, IcebergMetadata, IcebergNullOrder, IcebergPartitionField,
+    IcebergPartitionSpec, IcebergSchema, IcebergSchemaV2, IcebergSnapshotManagementSettings,
+    IcebergSortDirection, IcebergSortField, IcebergSortOrder,
+    IcebergUnreferencedFileRemovalSettings, JobStatus, MaintenanceStatus, OpenTableFormat,
+    S3TablesResponse, SchemaField, SchemaV2Field, SchemaV2FieldType, SchemaV2FieldValue,
+    SseAlgorithm, StorageClass, StorageClassConfiguration,
+    TableBucketMaintenanceConfigurationValue, TableBucketMaintenanceSettings,
+    TableBucketMaintenanceType, TableBucketType, TableMaintenanceConfigurationValue,
+    TableMaintenanceJobType, TableMaintenanceSettings, TableMaintenanceType, TableMetadata,
+    TableRecordExpirationConfigurationValue, TableRecordExpirationJobStatus,
+    TableRecordExpirationSettings, TableRecordExpirationStatus,
 };
 
 const ACCESS_KEY: &str = "AKIAIOSFODNN7EXAMPLE";
@@ -1232,4 +1239,479 @@ fn rejects_invalid_iceberg_metadata() {
     assert!(IcebergPartitionField::builder().build().is_err());
     assert!(IcebergSortOrder::builder().build().is_err());
     assert!(IcebergSortField::builder().build().is_err());
+}
+
+/// メンテナンスとレコード有効期限の 8 操作のパス、クエリ、ボディが仕様どおりであること
+#[test]
+fn maintenance_and_record_expiration_operations_use_documented_paths() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let table_arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics/table/orders";
+    let encoded = "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics";
+    let encoded_table =
+        "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics%2Ftable%2Forders";
+
+    let get_bucket = s3tables
+        .get_table_bucket_maintenance_configuration()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("GetTableBucketMaintenanceConfiguration の構築に成功すること");
+    assert_eq!(get_bucket.method, "GET");
+    assert_eq!(get_bucket.uri, format!("/buckets/{encoded}/maintenance"));
+
+    let bucket_value = TableBucketMaintenanceConfigurationValue::builder()
+        .status(MaintenanceStatus::Enabled)
+        .settings(
+            TableBucketMaintenanceSettings::IcebergUnreferencedFileRemoval(
+                IcebergUnreferencedFileRemovalSettings::builder()
+                    .unreferenced_days(7)
+                    .non_current_days(3)
+                    .build()
+                    .expect("未参照ファイル削除設定の構築に成功すること"),
+            ),
+        )
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    let put_bucket = s3tables
+        .put_table_bucket_maintenance_configuration()
+        .table_bucket_arn(arn)
+        .r#type(TableBucketMaintenanceType::IcebergUnreferencedFileRemoval)
+        .value(bucket_value)
+        .build_request(fixed_now())
+        .expect("PutTableBucketMaintenanceConfiguration の構築に成功すること");
+    assert_eq!(put_bucket.method, "PUT");
+    assert_eq!(
+        put_bucket.uri,
+        format!("/buckets/{encoded}/maintenance/icebergUnreferencedFileRemoval")
+    );
+    assert_eq!(
+        std::str::from_utf8(&put_bucket.body).expect("ボディが UTF-8 であること"),
+        r#"{"value":{"status":"enabled","settings":{"icebergUnreferencedFileRemoval":{"unreferencedDays":7,"nonCurrentDays":3}}}}"#
+    );
+
+    let get_table = s3tables
+        .get_table_maintenance_configuration()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .build_request(fixed_now())
+        .expect("GetTableMaintenanceConfiguration の構築に成功すること");
+    assert_eq!(get_table.method, "GET");
+    assert_eq!(
+        get_table.uri,
+        format!("/tables/{encoded}/sales/orders/maintenance")
+    );
+
+    let table_value = TableMaintenanceConfigurationValue::builder()
+        .status(MaintenanceStatus::Enabled)
+        .settings(TableMaintenanceSettings::IcebergCompaction(
+            IcebergCompactionSettings::builder()
+                .target_file_size_mb(512)
+                .strategy(IcebergCompactionStrategy::Binpack)
+                .build()
+                .expect("コンパクション設定の構築に成功すること"),
+        ))
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    let put_table = s3tables
+        .put_table_maintenance_configuration()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .r#type(TableMaintenanceType::IcebergCompaction)
+        .value(table_value)
+        .build_request(fixed_now())
+        .expect("PutTableMaintenanceConfiguration の構築に成功すること");
+    assert_eq!(put_table.method, "PUT");
+    assert_eq!(
+        put_table.uri,
+        format!("/tables/{encoded}/sales/orders/maintenance/icebergCompaction")
+    );
+    assert_eq!(
+        std::str::from_utf8(&put_table.body).expect("ボディが UTF-8 であること"),
+        r#"{"value":{"status":"enabled","settings":{"icebergCompaction":{"targetFileSizeMB":512,"strategy":"binpack"}}}}"#
+    );
+
+    let get_job_status = s3tables
+        .get_table_maintenance_job_status()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .build_request(fixed_now())
+        .expect("GetTableMaintenanceJobStatus の構築に成功すること");
+    assert_eq!(get_job_status.method, "GET");
+    assert_eq!(
+        get_job_status.uri,
+        format!("/tables/{encoded}/sales/orders/maintenance-job-status")
+    );
+
+    let get_expiration = s3tables
+        .get_table_record_expiration_configuration()
+        .table_arn(table_arn)
+        .build_request(fixed_now())
+        .expect("GetTableRecordExpirationConfiguration の構築に成功すること");
+    assert_eq!(get_expiration.method, "GET");
+    assert_eq!(
+        get_expiration.uri,
+        format!("/table-record-expiration?tableArn={encoded_table}")
+    );
+
+    let record_value = TableRecordExpirationConfigurationValue::builder()
+        .status(TableRecordExpirationStatus::Enabled)
+        .settings(
+            TableRecordExpirationSettings::builder()
+                .days(365)
+                .build()
+                .expect("レコード有効期限設定の構築に成功すること"),
+        )
+        .build()
+        .expect("レコード有効期限設定の値の構築に成功すること");
+    let put_expiration = s3tables
+        .put_table_record_expiration_configuration()
+        .table_arn(table_arn)
+        .value(record_value)
+        .build_request(fixed_now())
+        .expect("PutTableRecordExpirationConfiguration の構築に成功すること");
+    assert_eq!(put_expiration.method, "PUT");
+    assert_eq!(
+        put_expiration.uri,
+        format!("/table-record-expiration?tableArn={encoded_table}")
+    );
+    assert_eq!(
+        std::str::from_utf8(&put_expiration.body).expect("ボディが UTF-8 であること"),
+        r#"{"value":{"status":"enabled","settings":{"days":365}}}"#
+    );
+
+    let get_expiration_job = s3tables
+        .get_table_record_expiration_job_status()
+        .table_arn(table_arn)
+        .build_request(fixed_now())
+        .expect("GetTableRecordExpirationJobStatus の構築に成功すること");
+    assert_eq!(get_expiration_job.method, "GET");
+    assert_eq!(
+        get_expiration_job.uri,
+        format!("/table-record-expiration-job-status?tableArn={encoded_table}")
+    );
+}
+
+/// メンテナンスとレコード有効期限のレスポンスを解釈できること
+#[test]
+fn parses_maintenance_and_record_expiration_responses() {
+    let bucket = shiguredo_s3tables::api::GetTableBucketMaintenanceConfigurationFluentBuilder::parse_response(
+        &response(
+            200,
+            vec![("content-type", "application/json")],
+            r#"{"configuration":{"icebergUnreferencedFileRemoval":{"status":"enabled","settings":{"icebergUnreferencedFileRemoval":{"nonCurrentDays":3,"unreferencedDays":7}}},"futureMaintenance":{"status":"disabled","settings":{"futureSetting":{}}}},"tableBucketARN":"arn:bucket"}"#,
+        ),
+    )
+    .expect("GetTableBucketMaintenanceConfiguration の解析に成功すること");
+    assert_eq!(bucket.table_bucket_arn, "arn:bucket");
+    let configured = bucket
+        .configuration
+        .get(&TableBucketMaintenanceType::IcebergUnreferencedFileRemoval)
+        .expect("未参照ファイル削除の設定があること");
+    assert_eq!(configured.status, Some(MaintenanceStatus::Enabled));
+    match configured.settings.as_ref().expect("設定があること") {
+        TableBucketMaintenanceSettings::IcebergUnreferencedFileRemoval(settings) => {
+            assert_eq!(settings.non_current_days, Some(3));
+            assert_eq!(settings.unreferenced_days, Some(7));
+        }
+        other => panic!("未参照ファイル削除の設定であること: {other:?}"),
+    }
+    // 未知のメンテナンス種別も Unknown として読む
+    let unknown = bucket
+        .configuration
+        .get(&TableBucketMaintenanceType::Unknown(
+            "futureMaintenance".to_string(),
+        ))
+        .expect("未知の設定があること");
+    assert_eq!(
+        unknown.settings,
+        Some(TableBucketMaintenanceSettings::Unknown)
+    );
+
+    let table =
+        shiguredo_s3tables::api::GetTableMaintenanceConfigurationFluentBuilder::parse_response(
+            &response(
+                200,
+                Vec::new(),
+                r#"{"configuration":{"icebergCompaction":{"status":"enabled","settings":{"icebergCompaction":{"targetFileSizeMB":512,"strategy":"z-order"}}},"icebergSnapshotManagement":{"settings":{"icebergSnapshotManagement":{"minSnapshotsToKeep":5,"maxSnapshotAgeHours":120}}}},"tableARN":"arn:table"}"#,
+            ),
+        )
+        .expect("GetTableMaintenanceConfiguration の解析に成功すること");
+    assert_eq!(table.table_arn, "arn:table");
+    let compaction = table
+        .configuration
+        .get(&TableMaintenanceType::IcebergCompaction)
+        .expect("コンパクション設定があること");
+    assert_eq!(
+        compaction.settings,
+        Some(TableMaintenanceSettings::IcebergCompaction(
+            IcebergCompactionSettings {
+                target_file_size_mb: Some(512),
+                strategy: Some(IcebergCompactionStrategy::Zorder),
+            }
+        ))
+    );
+    let snapshot = table
+        .configuration
+        .get(&TableMaintenanceType::IcebergSnapshotManagement)
+        .expect("スナップショット管理設定があること");
+    assert_eq!(
+        snapshot.settings,
+        Some(TableMaintenanceSettings::IcebergSnapshotManagement(
+            IcebergSnapshotManagementSettings {
+                min_snapshots_to_keep: Some(5),
+                max_snapshot_age_hours: Some(120),
+            }
+        ))
+    );
+
+    let job = shiguredo_s3tables::api::GetTableMaintenanceJobStatusFluentBuilder::parse_response(
+        &response(
+            200,
+            Vec::new(),
+            r#"{"status":{"icebergCompaction":{"status":"Not_Yet_Run","lastRunTimestamp":"2024-01-15T12:30:45Z","failureMessage":"boom"},"icebergSnapshotManagement":{"status":"Successful"},"futureJob":{"status":"Failed"}},"tableARN":"arn:table"}"#,
+        ),
+    )
+    .expect("GetTableMaintenanceJobStatus の解析に成功すること");
+    let compaction_job = job
+        .status
+        .get(&TableMaintenanceJobType::IcebergCompaction)
+        .expect("コンパクションのジョブ状態があること");
+    assert_eq!(compaction_job.status, JobStatus::NotYetRun);
+    assert_eq!(
+        compaction_job.last_run_timestamp,
+        Some(UNIX_EPOCH + Duration::from_secs(1_705_321_845))
+    );
+    assert_eq!(compaction_job.failure_message.as_deref(), Some("boom"));
+    let unknown_job = job
+        .status
+        .get(&TableMaintenanceJobType::Unknown("futureJob".to_string()))
+        .expect("未知のジョブ状態があること");
+    assert_eq!(unknown_job.status, JobStatus::Failed);
+
+    let expiration =
+        shiguredo_s3tables::api::GetTableRecordExpirationConfigurationFluentBuilder::parse_response(
+            &response(
+                200,
+                Vec::new(),
+                r#"{"configuration":{"status":"enabled","settings":{"days":365}}}"#,
+            ),
+        )
+        .expect("GetTableRecordExpirationConfiguration の解析に成功すること");
+    assert_eq!(
+        expiration.configuration,
+        Some(TableRecordExpirationConfigurationValue {
+            status: Some(TableRecordExpirationStatus::Enabled),
+            settings: Some(TableRecordExpirationSettings { days: Some(365) }),
+        })
+    );
+    let empty = shiguredo_s3tables::api::GetTableRecordExpirationConfigurationFluentBuilder::parse_response(
+        &response(200, Vec::new(), "{}"),
+    )
+    .expect("設定が無いレスポンスの解析に成功すること");
+    assert!(empty.configuration.is_none());
+
+    let expiration_job =
+        shiguredo_s3tables::api::GetTableRecordExpirationJobStatusFluentBuilder::parse_response(
+            &response(
+                200,
+                Vec::new(),
+                r#"{"status":"NotYetRun","lastRunTimestamp":1705321845,"failureMessage":"err","metrics":{"deletedDataFiles":1,"deletedRecords":2,"removedFilesSize":3}}"#,
+            ),
+        )
+        .expect("GetTableRecordExpirationJobStatus の解析に成功すること");
+    assert_eq!(
+        expiration_job.status,
+        TableRecordExpirationJobStatus::NotYetRun
+    );
+    assert_eq!(
+        expiration_job.last_run_timestamp,
+        Some(UNIX_EPOCH + Duration::from_secs(1_705_321_845))
+    );
+    assert_eq!(expiration_job.failure_message.as_deref(), Some("err"));
+    let metrics = expiration_job.metrics.expect("メトリクスがあること");
+    assert_eq!(metrics.deleted_data_files, Some(1));
+    assert_eq!(metrics.deleted_records, Some(2));
+    assert_eq!(metrics.removed_files_size, Some(3));
+
+    // 未知のジョブ状態は Unknown に残す
+    let future =
+        shiguredo_s3tables::api::GetTableRecordExpirationJobStatusFluentBuilder::parse_response(
+            &response(200, Vec::new(), r#"{"status":"future"}"#),
+        )
+        .expect("未知の状態でも解析に成功すること");
+    assert_eq!(
+        future.status,
+        TableRecordExpirationJobStatus::Unknown("future".to_string())
+    );
+
+    shiguredo_s3tables::api::PutTableBucketMaintenanceConfigurationFluentBuilder::parse_response(
+        &response(204, Vec::new(), ""),
+    )
+    .expect("PutTableBucketMaintenanceConfiguration の 204 を成功として扱うこと");
+    shiguredo_s3tables::api::PutTableMaintenanceConfigurationFluentBuilder::parse_response(
+        &response(204, Vec::new(), ""),
+    )
+    .expect("PutTableMaintenanceConfiguration の 204 を成功として扱うこと");
+    shiguredo_s3tables::api::PutTableRecordExpirationConfigurationFluentBuilder::parse_response(
+        &response(204, Vec::new(), ""),
+    )
+    .expect("PutTableRecordExpirationConfiguration の 204 を成功として扱うこと");
+}
+
+/// メンテナンスとレコード有効期限の制約違反はリクエストを作る前に返すこと
+#[test]
+fn rejects_invalid_maintenance_input() {
+    let s3tables = client("us-east-1", None);
+    let now = fixed_now();
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let table_arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics/table/orders";
+
+    // テーブルバケットのメンテナンス設定: 数値が 0
+    let zero_bucket = TableBucketMaintenanceConfigurationValue::builder()
+        .settings(
+            TableBucketMaintenanceSettings::IcebergUnreferencedFileRemoval(
+                IcebergUnreferencedFileRemovalSettings::builder()
+                    .unreferenced_days(0)
+                    .build()
+                    .expect("未参照ファイル削除設定の構築に成功すること"),
+            ),
+        )
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_bucket_maintenance_configuration()
+            .table_bucket_arn(arn)
+            .r#type(TableBucketMaintenanceType::IcebergUnreferencedFileRemoval)
+            .value(zero_bucket)
+            .build_request(now)
+            .is_err()
+    );
+
+    // テーブルバケットのメンテナンス設定: union の Unknown
+    let unknown_bucket = TableBucketMaintenanceConfigurationValue::builder()
+        .settings(TableBucketMaintenanceSettings::Unknown)
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_bucket_maintenance_configuration()
+            .table_bucket_arn(arn)
+            .r#type(TableBucketMaintenanceType::IcebergUnreferencedFileRemoval)
+            .value(unknown_bucket)
+            .build_request(now)
+            .is_err()
+    );
+
+    // テーブルバケットのメンテナンス設定: type と value が未指定
+    assert!(
+        s3tables
+            .put_table_bucket_maintenance_configuration()
+            .table_bucket_arn(arn)
+            .build_request(now)
+            .is_err()
+    );
+
+    // テーブルのメンテナンス設定: ターゲットファイルサイズが 0
+    let zero_compaction = TableMaintenanceConfigurationValue::builder()
+        .settings(TableMaintenanceSettings::IcebergCompaction(
+            IcebergCompactionSettings::builder()
+                .target_file_size_mb(0)
+                .build()
+                .expect("コンパクション設定の構築に成功すること"),
+        ))
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_maintenance_configuration()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .name("orders")
+            .r#type(TableMaintenanceType::IcebergCompaction)
+            .value(zero_compaction)
+            .build_request(now)
+            .is_err()
+    );
+
+    // テーブルのメンテナンス設定: スナップショット数が 0
+    let zero_snapshot = TableMaintenanceConfigurationValue::builder()
+        .settings(TableMaintenanceSettings::IcebergSnapshotManagement(
+            IcebergSnapshotManagementSettings {
+                min_snapshots_to_keep: Some(0),
+                max_snapshot_age_hours: None,
+            },
+        ))
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_maintenance_configuration()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .name("orders")
+            .r#type(TableMaintenanceType::IcebergSnapshotManagement)
+            .value(zero_snapshot)
+            .build_request(now)
+            .is_err()
+    );
+
+    // テーブルのメンテナンス設定: union の Unknown
+    let unknown_table = TableMaintenanceConfigurationValue::builder()
+        .settings(TableMaintenanceSettings::Unknown)
+        .build()
+        .expect("メンテナンス設定の値の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_maintenance_configuration()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .name("orders")
+            .r#type(TableMaintenanceType::IcebergCompaction)
+            .value(unknown_table)
+            .build_request(now)
+            .is_err()
+    );
+
+    // レコード有効期限設定: days が 0、value が未指定
+    let zero_days = TableRecordExpirationConfigurationValue::builder()
+        .settings(
+            TableRecordExpirationSettings::builder()
+                .days(0)
+                .build()
+                .expect("レコード有効期限設定の構築に成功すること"),
+        )
+        .build()
+        .expect("レコード有効期限設定の値の構築に成功すること");
+    assert!(
+        s3tables
+            .put_table_record_expiration_configuration()
+            .table_arn(table_arn)
+            .value(zero_days)
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .put_table_record_expiration_configuration()
+            .table_arn(table_arn)
+            .build_request(now)
+            .is_err()
+    );
+    // テーブルの ARN が未指定
+    assert!(
+        s3tables
+            .get_table_record_expiration_configuration()
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .get_table_record_expiration_job_status()
+            .build_request(now)
+            .is_err()
+    );
 }

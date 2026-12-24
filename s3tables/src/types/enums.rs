@@ -517,3 +517,553 @@ impl FromStr for IcebergNullOrder {
         Ok(Self::from(value))
     }
 }
+
+/// テーブルバケットのメンテナンス種別
+///
+/// 仕様: `api/API_s3Buckets_PutTableBucketMaintenanceConfiguration.md` の `type`。
+/// 有効値は `icebergUnreferencedFileRemoval`。将来増える可能性がある。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum TableBucketMaintenanceType {
+    /// 未参照ファイルの削除
+    IcebergUnreferencedFileRemoval,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl TableBucketMaintenanceType {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::IcebergUnreferencedFileRemoval => "icebergUnreferencedFileRemoval",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "icebergUnreferencedFileRemoval" => Self::IcebergUnreferencedFileRemoval,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["icebergUnreferencedFileRemoval"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown table bucket maintenance type: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for TableBucketMaintenanceType {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for TableBucketMaintenanceType {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// テーブルのメンテナンス種別
+///
+/// 仕様: `api/API_s3Buckets_PutTableMaintenanceConfiguration.md` の `type`。
+/// 有効値は `icebergCompaction` と `icebergSnapshotManagement`。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum TableMaintenanceType {
+    /// Iceberg のコンパクション
+    IcebergCompaction,
+    /// Iceberg のスナップショット管理
+    IcebergSnapshotManagement,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl TableMaintenanceType {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::IcebergCompaction => "icebergCompaction",
+            Self::IcebergSnapshotManagement => "icebergSnapshotManagement",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "icebergCompaction" => Self::IcebergCompaction,
+            "icebergSnapshotManagement" => Self::IcebergSnapshotManagement,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["icebergCompaction", "icebergSnapshotManagement"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown table maintenance type: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for TableMaintenanceType {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for TableMaintenanceType {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// テーブルのメンテナンスジョブ種別
+///
+/// 仕様: `api/API_s3Buckets_GetTableMaintenanceJobStatus.md` の `status` のキー。
+/// 有効値は `icebergCompaction`、`icebergSnapshotManagement`、
+/// `icebergUnreferencedFileRemoval`。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum TableMaintenanceJobType {
+    /// Iceberg のコンパクション
+    IcebergCompaction,
+    /// Iceberg のスナップショット管理
+    IcebergSnapshotManagement,
+    /// 未参照ファイルの削除
+    IcebergUnreferencedFileRemoval,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl TableMaintenanceJobType {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::IcebergCompaction => "icebergCompaction",
+            Self::IcebergSnapshotManagement => "icebergSnapshotManagement",
+            Self::IcebergUnreferencedFileRemoval => "icebergUnreferencedFileRemoval",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "icebergCompaction" => Self::IcebergCompaction,
+            "icebergSnapshotManagement" => Self::IcebergSnapshotManagement,
+            "icebergUnreferencedFileRemoval" => Self::IcebergUnreferencedFileRemoval,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &[
+            "icebergCompaction",
+            "icebergSnapshotManagement",
+            "icebergUnreferencedFileRemoval",
+        ]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown table maintenance job type: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for TableMaintenanceJobType {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for TableMaintenanceJobType {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// メンテナンス設定の状態
+///
+/// 仕様: `api/API_s3Buckets_TableBucketMaintenanceConfigurationValue.md` などの `status`。
+/// 有効値は `enabled` と `disabled`。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum MaintenanceStatus {
+    /// 有効
+    Enabled,
+    /// 無効
+    Disabled,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl MaintenanceStatus {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Enabled => "enabled",
+            Self::Disabled => "disabled",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "enabled" => Self::Enabled,
+            "disabled" => Self::Disabled,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["disabled", "enabled"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown maintenance status: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for MaintenanceStatus {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for MaintenanceStatus {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// メンテナンスジョブの状態
+///
+/// 仕様: `api/API_s3Buckets_TableMaintenanceJobStatusValue.md` の `status`。
+/// ワイヤ上の有効値は `Not_Yet_Run`、`Successful`、`Failed`、`Disabled` で、
+/// レコード有効期限のジョブ状態 (`NotYetRun`) と表記が異なる。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum JobStatus {
+    /// まだ実行されていない
+    NotYetRun,
+    /// 成功
+    Successful,
+    /// 失敗
+    Failed,
+    /// 無効
+    Disabled,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl JobStatus {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::NotYetRun => "Not_Yet_Run",
+            Self::Successful => "Successful",
+            Self::Failed => "Failed",
+            Self::Disabled => "Disabled",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "Not_Yet_Run" => Self::NotYetRun,
+            "Successful" => Self::Successful,
+            "Failed" => Self::Failed,
+            "Disabled" => Self::Disabled,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["Disabled", "Failed", "Not_Yet_Run", "Successful"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!("unknown job status: {value}"))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for JobStatus {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for JobStatus {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// レコード有効期限設定の状態
+///
+/// 仕様: `api/API_s3Buckets_TableRecordExpirationConfigurationValue.md` の `status`。
+/// 有効値は `enabled` と `disabled`。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum TableRecordExpirationStatus {
+    /// 有効
+    Enabled,
+    /// 無効
+    Disabled,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl TableRecordExpirationStatus {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Enabled => "enabled",
+            Self::Disabled => "disabled",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "enabled" => Self::Enabled,
+            "disabled" => Self::Disabled,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["disabled", "enabled"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown table record expiration status: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for TableRecordExpirationStatus {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for TableRecordExpirationStatus {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// レコード有効期限ジョブの状態
+///
+/// 仕様: `api/API_s3Buckets_GetTableRecordExpirationJobStatus.md` の `status`。
+/// 有効値は `NotYetRun`、`Successful`、`Failed`、`Disabled` で、
+/// メンテナンスジョブの状態 (`Not_Yet_Run`) と表記が異なる。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum TableRecordExpirationJobStatus {
+    /// まだ実行されていない
+    NotYetRun,
+    /// 成功
+    Successful,
+    /// 失敗
+    Failed,
+    /// 無効
+    Disabled,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl TableRecordExpirationJobStatus {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::NotYetRun => "NotYetRun",
+            Self::Successful => "Successful",
+            Self::Failed => "Failed",
+            Self::Disabled => "Disabled",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "NotYetRun" => Self::NotYetRun,
+            "Successful" => Self::Successful,
+            "Failed" => Self::Failed,
+            "Disabled" => Self::Disabled,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["Disabled", "Failed", "NotYetRun", "Successful"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown table record expiration job status: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for TableRecordExpirationJobStatus {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for TableRecordExpirationJobStatus {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// Iceberg のコンパクション方式
+///
+/// 仕様: `api/API_s3Buckets_IcebergCompactionSettings.md` の `strategy`。
+/// 有効値は `auto`、`binpack`、`sort`、`z-order`。
+/// 仕様の権限説明には `zorder` と書かれているが、Valid Values は `z-order` である。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum IcebergCompactionStrategy {
+    /// 自動
+    Auto,
+    /// binpack
+    Binpack,
+    /// sort
+    Sort,
+    /// Z-order
+    Zorder,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl IcebergCompactionStrategy {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Auto => "auto",
+            Self::Binpack => "binpack",
+            Self::Sort => "sort",
+            Self::Zorder => "z-order",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "auto" => Self::Auto,
+            "binpack" => Self::Binpack,
+            "sort" => Self::Sort,
+            "z-order" => Self::Zorder,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["auto", "binpack", "sort", "z-order"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown iceberg compaction strategy: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for IcebergCompactionStrategy {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for IcebergCompactionStrategy {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}

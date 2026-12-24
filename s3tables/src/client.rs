@@ -8,13 +8,19 @@ use crate::api::{
     DeleteTableBucketFluentBuilder, DeleteTableBucketPolicyFluentBuilder, DeleteTableFluentBuilder,
     DeleteTablePolicyFluentBuilder, GetNamespaceFluentBuilder,
     GetTableBucketEncryptionFluentBuilder, GetTableBucketFluentBuilder,
-    GetTableBucketPolicyFluentBuilder, GetTableBucketStorageClassFluentBuilder,
-    GetTableEncryptionFluentBuilder, GetTableFluentBuilder, GetTableMetadataLocationFluentBuilder,
-    GetTablePolicyFluentBuilder, GetTableStorageClassFluentBuilder, ListNamespacesFluentBuilder,
-    ListTableBucketsFluentBuilder, ListTablesFluentBuilder, ListTagsForResourceFluentBuilder,
-    PutTableBucketEncryptionFluentBuilder, PutTableBucketPolicyFluentBuilder,
-    PutTableBucketStorageClassFluentBuilder, PutTablePolicyFluentBuilder, RenameTableFluentBuilder,
-    TagResourceFluentBuilder, UntagResourceFluentBuilder, UpdateTableMetadataLocationFluentBuilder,
+    GetTableBucketMaintenanceConfigurationFluentBuilder, GetTableBucketPolicyFluentBuilder,
+    GetTableBucketStorageClassFluentBuilder, GetTableEncryptionFluentBuilder,
+    GetTableFluentBuilder, GetTableMaintenanceConfigurationFluentBuilder,
+    GetTableMaintenanceJobStatusFluentBuilder, GetTableMetadataLocationFluentBuilder,
+    GetTablePolicyFluentBuilder, GetTableRecordExpirationConfigurationFluentBuilder,
+    GetTableRecordExpirationJobStatusFluentBuilder, GetTableStorageClassFluentBuilder,
+    ListNamespacesFluentBuilder, ListTableBucketsFluentBuilder, ListTablesFluentBuilder,
+    ListTagsForResourceFluentBuilder, PutTableBucketEncryptionFluentBuilder,
+    PutTableBucketMaintenanceConfigurationFluentBuilder, PutTableBucketPolicyFluentBuilder,
+    PutTableBucketStorageClassFluentBuilder, PutTableMaintenanceConfigurationFluentBuilder,
+    PutTablePolicyFluentBuilder, PutTableRecordExpirationConfigurationFluentBuilder,
+    RenameTableFluentBuilder, TagResourceFluentBuilder, UntagResourceFluentBuilder,
+    UpdateTableMetadataLocationFluentBuilder,
 };
 use crate::credential::Credentials;
 use crate::endpoint::ClientConfig;
@@ -305,5 +311,61 @@ impl Client {
     /// テーブルのストレージクラス設定を取得する
     pub fn get_table_storage_class(&self) -> GetTableStorageClassFluentBuilder<'_> {
         GetTableStorageClassFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのメンテナンス設定を取得する
+    pub fn get_table_bucket_maintenance_configuration(
+        &self,
+    ) -> GetTableBucketMaintenanceConfigurationFluentBuilder<'_> {
+        GetTableBucketMaintenanceConfigurationFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのメンテナンス設定を設定する
+    pub fn put_table_bucket_maintenance_configuration(
+        &self,
+    ) -> PutTableBucketMaintenanceConfigurationFluentBuilder<'_> {
+        PutTableBucketMaintenanceConfigurationFluentBuilder::new(self)
+    }
+
+    /// テーブルのメンテナンス設定を取得する
+    pub fn get_table_maintenance_configuration(
+        &self,
+    ) -> GetTableMaintenanceConfigurationFluentBuilder<'_> {
+        GetTableMaintenanceConfigurationFluentBuilder::new(self)
+    }
+
+    /// テーブルのメンテナンス設定を設定する
+    pub fn put_table_maintenance_configuration(
+        &self,
+    ) -> PutTableMaintenanceConfigurationFluentBuilder<'_> {
+        PutTableMaintenanceConfigurationFluentBuilder::new(self)
+    }
+
+    /// テーブルのメンテナンスジョブの状態を取得する
+    pub fn get_table_maintenance_job_status(
+        &self,
+    ) -> GetTableMaintenanceJobStatusFluentBuilder<'_> {
+        GetTableMaintenanceJobStatusFluentBuilder::new(self)
+    }
+
+    /// テーブルのレコード有効期限設定を取得する
+    pub fn get_table_record_expiration_configuration(
+        &self,
+    ) -> GetTableRecordExpirationConfigurationFluentBuilder<'_> {
+        GetTableRecordExpirationConfigurationFluentBuilder::new(self)
+    }
+
+    /// テーブルのレコード有効期限設定を設定する
+    pub fn put_table_record_expiration_configuration(
+        &self,
+    ) -> PutTableRecordExpirationConfigurationFluentBuilder<'_> {
+        PutTableRecordExpirationConfigurationFluentBuilder::new(self)
+    }
+
+    /// テーブルのレコード有効期限ジョブの状態を取得する
+    pub fn get_table_record_expiration_job_status(
+        &self,
+    ) -> GetTableRecordExpirationJobStatusFluentBuilder<'_> {
+        GetTableRecordExpirationJobStatusFluentBuilder::new(self)
     }
 }
