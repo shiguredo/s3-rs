@@ -2,7 +2,7 @@
 
 - Priority: Medium
 - Created: 2026-12-23
-- Completed: {YYYY-MM-DD}
+- Completed: 2026-12-23
 - Branch: feature/add-s3tables-replication
 - Polished: {YYYY-MM-DD}
 
@@ -120,3 +120,17 @@
 - DeleteTableReplication: https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_DeleteTableReplication.html
 
 > Deletes the replication configuration for a specific table.
+
+## 解決方法
+
+- `s3tables/src/api/replication.rs` に 7 操作の Fluent Builder を追加した
+  - GetTableBucketReplication / PutTableBucketReplication / DeleteTableBucketReplication
+  - GetTableReplication / PutTableReplication / DeleteTableReplication / GetTableReplicationStatus
+- `s3tables/src/types/model.rs` にレプリケーション設定、ルール、レプリケーション先、状態、直近の成功した更新の型とビルダーを追加した
+- `types/enums.rs` に `ReplicationStatus` (`pending`、`completed`、`failed` と `Unknown`) を追加した
+- テーブルバケットの操作は `tableBucketARN`、テーブルの操作は `tableArn` をクエリで送る。`versionToken` は指定されたときだけクエリに載せる。`DeleteTableReplication` だけは仕様上 `Required: Yes` のため、未指定を `Error::InvalidInput` にした
+- `role` は 20 文字以上 2048 文字以下、`rules` は要素数 1 個、`destinations` は 1 個以上 5 個以下として検証した
+- JSON のメンバー名は設定側の `destinationTableBucketARN` と状態側の `destinationTableBucketArn`、`destinationTableArn` を仕様のとおりに書き分けた。aws-sdk-rust の `ReplicationDestination.metrics` は一次資料に無いため送らず、応答では未知のメンバーとして無視する
+- 出力型、`Client` の 7 メソッド、README と `lib.rs` の未対応リストを更新した。未実装として残るものはテーブルバケットのメトリクス設定、テーブル移行、Storage Lens for Tables、PutRows などである
+- `s3tables/tests/test_api.rs` にパス、クエリ、ボディ、成功レスポンス、未知の列挙値、不正入力のテストを追加した
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p shiguredo_s3tables --tests`、`cargo test -p shiguredo_s3tables --doc`、`cargo test -p pbt --test prop_s3tables` が通ることを確認した
