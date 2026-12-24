@@ -735,3 +735,272 @@ fn rejects_invalid_tag_input() {
             .is_err()
     );
 }
+
+/// 暗号化とストレージクラス系 7 操作のパスとボディが仕様どおりであること
+#[test]
+fn encryption_and_storage_class_operations_use_documented_paths() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let encoded = "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics";
+    let kms = EncryptionConfiguration::builder()
+        .sse_algorithm(SseAlgorithm::AwsKms)
+        .kms_key_arn("arn:aws:kms:us-east-1:123456789012:key/example")
+        .build()
+        .expect("暗号化設定の構築に成功すること");
+    let storage = StorageClassConfiguration::builder()
+        .storage_class(StorageClass::IntelligentTiering)
+        .build()
+        .expect("ストレージクラス設定の構築に成功すること");
+
+    let put_encryption = s3tables
+        .put_table_bucket_encryption()
+        .table_bucket_arn(arn)
+        .encryption_configuration(kms.clone())
+        .build_request(fixed_now())
+        .expect("PutTableBucketEncryption の構築に成功すること");
+    assert_eq!(put_encryption.method, "PUT");
+    assert_eq!(put_encryption.uri, format!("/buckets/{encoded}/encryption"));
+    assert_eq!(
+        std::str::from_utf8(&put_encryption.body).expect("ボディが UTF-8 であること"),
+        r#"{"encryptionConfiguration":{"kmsKeyArn":"arn:aws:kms:us-east-1:123456789012:key/example","sseAlgorithm":"aws:kms"}}"#
+    );
+
+    let get_bucket_encryption = s3tables
+        .get_table_bucket_encryption()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("GetTableBucketEncryption の構築に成功すること");
+    assert_eq!(get_bucket_encryption.method, "GET");
+    assert_eq!(
+        get_bucket_encryption.uri,
+        format!("/buckets/{encoded}/encryption")
+    );
+
+    let delete_bucket_encryption = s3tables
+        .delete_table_bucket_encryption()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("DeleteTableBucketEncryption の構築に成功すること");
+    assert_eq!(delete_bucket_encryption.method, "DELETE");
+    assert_eq!(
+        delete_bucket_encryption.uri,
+        format!("/buckets/{encoded}/encryption")
+    );
+
+    let get_table_encryption = s3tables
+        .get_table_encryption()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .build_request(fixed_now())
+        .expect("GetTableEncryption の構築に成功すること");
+    assert_eq!(get_table_encryption.method, "GET");
+    assert_eq!(
+        get_table_encryption.uri,
+        format!("/tables/{encoded}/sales/orders/encryption")
+    );
+
+    let put_storage = s3tables
+        .put_table_bucket_storage_class()
+        .table_bucket_arn(arn)
+        .storage_class_configuration(storage.clone())
+        .build_request(fixed_now())
+        .expect("PutTableBucketStorageClass の構築に成功すること");
+    assert_eq!(put_storage.method, "PUT");
+    assert_eq!(put_storage.uri, format!("/buckets/{encoded}/storage-class"));
+    assert_eq!(
+        std::str::from_utf8(&put_storage.body).expect("ボディが UTF-8 であること"),
+        r#"{"storageClassConfiguration":{"storageClass":"INTELLIGENT_TIERING"}}"#
+    );
+
+    let get_bucket_storage = s3tables
+        .get_table_bucket_storage_class()
+        .table_bucket_arn(arn)
+        .build_request(fixed_now())
+        .expect("GetTableBucketStorageClass の構築に成功すること");
+    assert_eq!(get_bucket_storage.method, "GET");
+    assert_eq!(
+        get_bucket_storage.uri,
+        format!("/buckets/{encoded}/storage-class")
+    );
+
+    let get_table_storage = s3tables
+        .get_table_storage_class()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .build_request(fixed_now())
+        .expect("GetTableStorageClass の構築に成功すること");
+    assert_eq!(get_table_storage.method, "GET");
+    assert_eq!(
+        get_table_storage.uri,
+        format!("/tables/{encoded}/sales/orders/storage-class")
+    );
+}
+
+/// 暗号化とストレージクラスのレスポンスを解釈できること
+#[test]
+fn parses_encryption_and_storage_class_responses() {
+    let bucket_encryption =
+        shiguredo_s3tables::api::GetTableBucketEncryptionFluentBuilder::parse_response(&response(
+            200,
+            vec![("content-type", "application/json")],
+            r#"{"encryptionConfiguration":{"sseAlgorithm":"AES256"}}"#,
+        ))
+        .expect("GetTableBucketEncryption の解析に成功すること");
+    assert_eq!(
+        bucket_encryption.encryption_configuration,
+        Some(EncryptionConfiguration::new(SseAlgorithm::Aes256))
+    );
+
+    let table_encryption =
+        shiguredo_s3tables::api::GetTableEncryptionFluentBuilder::parse_response(&response(
+            200,
+            vec![("content-type", "application/json")],
+            r#"{"encryptionConfiguration":{"kmsKeyArn":"arn:aws:kms:us-east-1:123456789012:key/example","sseAlgorithm":"aws:kms"}}"#,
+        ))
+        .expect("GetTableEncryption の解析に成功すること");
+    let parsed = table_encryption
+        .encryption_configuration
+        .expect("暗号化設定があること");
+    assert_eq!(parsed.sse_algorithm, SseAlgorithm::AwsKms);
+    assert_eq!(
+        parsed.kms_key_arn.as_deref(),
+        Some("arn:aws:kms:us-east-1:123456789012:key/example")
+    );
+
+    // 未知のアルゴリズムは Unknown に残す
+    let future =
+        shiguredo_s3tables::api::GetTableEncryptionFluentBuilder::parse_response(&response(
+            200,
+            Vec::new(),
+            r#"{"encryptionConfiguration":{"sseAlgorithm":"future"}}"#,
+        ))
+        .expect("未知のアルゴリズムでも解析に成功すること");
+    assert_eq!(
+        future
+            .encryption_configuration
+            .expect("暗号化設定があること")
+            .sse_algorithm,
+        SseAlgorithm::Unknown("future".to_string())
+    );
+
+    let bucket_storage =
+        shiguredo_s3tables::api::GetTableBucketStorageClassFluentBuilder::parse_response(
+            &response(
+                200,
+                Vec::new(),
+                r#"{"storageClassConfiguration":{"storageClass":"STANDARD"}}"#,
+            ),
+        )
+        .expect("GetTableBucketStorageClass の解析に成功すること");
+    assert_eq!(
+        bucket_storage.storage_class_configuration,
+        Some(
+            StorageClassConfiguration::builder()
+                .storage_class(StorageClass::Standard)
+                .build()
+                .expect("ストレージクラス設定の構築に成功すること")
+        )
+    );
+
+    let table_storage =
+        shiguredo_s3tables::api::GetTableStorageClassFluentBuilder::parse_response(&response(
+            200,
+            Vec::new(),
+            r#"{"storageClassConfiguration":{"storageClass":"future"}}"#,
+        ))
+        .expect("未知のストレージクラスでも解析に成功すること");
+    assert_eq!(
+        table_storage
+            .storage_class_configuration
+            .expect("ストレージクラス設定があること")
+            .storage_class,
+        StorageClass::Unknown("future".to_string())
+    );
+
+    shiguredo_s3tables::api::PutTableBucketEncryptionFluentBuilder::parse_response(&response(
+        200,
+        Vec::new(),
+        "",
+    ))
+    .expect("PutTableBucketEncryption の 200 を成功として扱うこと");
+    shiguredo_s3tables::api::DeleteTableBucketEncryptionFluentBuilder::parse_response(&response(
+        204,
+        Vec::new(),
+        "",
+    ))
+    .expect("DeleteTableBucketEncryption の 204 を成功として扱うこと");
+    shiguredo_s3tables::api::PutTableBucketStorageClassFluentBuilder::parse_response(&response(
+        200,
+        Vec::new(),
+        "",
+    ))
+    .expect("PutTableBucketStorageClass の 200 を成功として扱うこと");
+}
+
+/// 暗号化とストレージクラスの制約違反はリクエストを作る前に返すこと
+#[test]
+fn rejects_invalid_encryption_and_storage_class_input() {
+    let s3tables = client("us-east-1", None);
+    let now = fixed_now();
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+
+    // aws:kms なのに KMS キーの ARN が無い
+    assert!(
+        s3tables
+            .put_table_bucket_encryption()
+            .table_bucket_arn(arn)
+            .encryption_configuration(EncryptionConfiguration::new(SseAlgorithm::AwsKms))
+            .build_request(now)
+            .is_err()
+    );
+    // AES256 なのに KMS キーの ARN がある
+    assert!(
+        s3tables
+            .put_table_bucket_encryption()
+            .table_bucket_arn(arn)
+            .encryption_configuration(
+                EncryptionConfiguration::builder()
+                    .sse_algorithm(SseAlgorithm::Aes256)
+                    .kms_key_arn("arn:aws:kms:us-east-1:123456789012:key/example")
+                    .build()
+                    .expect("暗号化設定の構築に成功すること")
+            )
+            .build_request(now)
+            .is_err()
+    );
+    // 暗号化設定が未指定
+    assert!(
+        s3tables
+            .put_table_bucket_encryption()
+            .table_bucket_arn(arn)
+            .build_request(now)
+            .is_err()
+    );
+    // ストレージクラス設定が未指定
+    assert!(
+        s3tables
+            .put_table_bucket_storage_class()
+            .table_bucket_arn(arn)
+            .build_request(now)
+            .is_err()
+    );
+    // テーブルの指定が足りない
+    assert!(
+        s3tables
+            .get_table_encryption()
+            .table_bucket_arn(arn)
+            .name("orders")
+            .build_request(now)
+            .is_err()
+    );
+    assert!(
+        s3tables
+            .get_table_storage_class()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .build_request(now)
+            .is_err()
+    );
+}

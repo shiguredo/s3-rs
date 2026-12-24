@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::time::SystemTime;
 
 use super::enums::{OpenTableFormat, TableBucketType, TableType};
-use super::model::ManagedTableInformation;
+use super::model::{EncryptionConfiguration, ManagedTableInformation, StorageClassConfiguration};
 
 /// CreateTableBucket の結果
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,3 +277,43 @@ pub struct TagResourceOutput {}
 /// UntagResource の結果
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UntagResourceOutput {}
+
+/// PutTableBucketEncryption の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableBucketEncryptionOutput {}
+
+/// GetTableBucketEncryption の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableBucketEncryptionOutput {
+    /// テーブルバケットの暗号化設定
+    pub encryption_configuration: Option<EncryptionConfiguration>,
+}
+
+/// DeleteTableBucketEncryption の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTableBucketEncryptionOutput {}
+
+/// GetTableEncryption の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableEncryptionOutput {
+    /// テーブルの暗号化設定
+    pub encryption_configuration: Option<EncryptionConfiguration>,
+}
+
+/// PutTableBucketStorageClass の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableBucketStorageClassOutput {}
+
+/// GetTableBucketStorageClass の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableBucketStorageClassOutput {
+    /// テーブルバケットのストレージクラス設定
+    pub storage_class_configuration: Option<StorageClassConfiguration>,
+}
+
+/// GetTableStorageClass の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableStorageClassOutput {
+    /// テーブルのストレージクラス設定
+    pub storage_class_configuration: Option<StorageClassConfiguration>,
+}

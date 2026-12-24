@@ -7,8 +7,9 @@
 //! プロトコルは rest-json、デフォルトのホストは `s3tables.{region}.amazonaws.com` である。
 //!
 //! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location、
-//! ポリシー、タグの管理 API である。暗号化設定、ストレージクラス設定、メンテナンス、
-//! レプリケーション、Iceberg スキーマ (`metadata`) はまだ扱わない。
+//! ポリシー、タグ、暗号化設定、ストレージクラス設定の管理 API である。
+//! メンテナンス、レコード有効期限、レプリケーション、Iceberg スキーマ (`metadata`)
+//! はまだ扱わない。
 //!
 //! 仕様の出典は `shiguredo/s3-md` の `api/API_s3Buckets_*.md` と
 //! [Amazon S3 Tables API Reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Operations_Amazon_S3_Tables.html)
@@ -59,9 +60,12 @@ pub use credential::Credentials;
 pub use error::Error;
 pub use request::{S3TablesRequest, S3TablesResponse};
 pub use types::{
-    DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput, EncryptionConfiguration,
-    GetTableBucketPolicyOutput, GetTablePolicyOutput, ListTagsForResourceOutput,
-    ManagedTableInformation, OpenTableFormat, PutTableBucketPolicyOutput, PutTablePolicyOutput,
-    ReplicationInformation, SseAlgorithm, StorageClass, StorageClassConfiguration, TableBucketType,
-    TableType, TagResourceOutput, UntagResourceOutput,
+    DeleteTableBucketEncryptionOutput, DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput,
+    EncryptionConfiguration, GetTableBucketEncryptionOutput, GetTableBucketPolicyOutput,
+    GetTableBucketStorageClassOutput, GetTableEncryptionOutput, GetTablePolicyOutput,
+    GetTableStorageClassOutput, ListTagsForResourceOutput, ManagedTableInformation,
+    OpenTableFormat, PutTableBucketEncryptionOutput, PutTableBucketPolicyOutput,
+    PutTableBucketStorageClassOutput, PutTablePolicyOutput, ReplicationInformation, SseAlgorithm,
+    StorageClass, StorageClassConfiguration, TableBucketType, TableType, TagResourceOutput,
+    UntagResourceOutput,
 };

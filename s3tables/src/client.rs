@@ -4,14 +4,17 @@
 
 use crate::api::{
     CreateNamespaceFluentBuilder, CreateTableBucketFluentBuilder, CreateTableFluentBuilder,
-    DeleteNamespaceFluentBuilder, DeleteTableBucketFluentBuilder,
-    DeleteTableBucketPolicyFluentBuilder, DeleteTableFluentBuilder, DeleteTablePolicyFluentBuilder,
-    GetNamespaceFluentBuilder, GetTableBucketFluentBuilder, GetTableBucketPolicyFluentBuilder,
-    GetTableFluentBuilder, GetTableMetadataLocationFluentBuilder, GetTablePolicyFluentBuilder,
-    ListNamespacesFluentBuilder, ListTableBucketsFluentBuilder, ListTablesFluentBuilder,
-    ListTagsForResourceFluentBuilder, PutTableBucketPolicyFluentBuilder,
-    PutTablePolicyFluentBuilder, RenameTableFluentBuilder, TagResourceFluentBuilder,
-    UntagResourceFluentBuilder, UpdateTableMetadataLocationFluentBuilder,
+    DeleteNamespaceFluentBuilder, DeleteTableBucketEncryptionFluentBuilder,
+    DeleteTableBucketFluentBuilder, DeleteTableBucketPolicyFluentBuilder, DeleteTableFluentBuilder,
+    DeleteTablePolicyFluentBuilder, GetNamespaceFluentBuilder,
+    GetTableBucketEncryptionFluentBuilder, GetTableBucketFluentBuilder,
+    GetTableBucketPolicyFluentBuilder, GetTableBucketStorageClassFluentBuilder,
+    GetTableEncryptionFluentBuilder, GetTableFluentBuilder, GetTableMetadataLocationFluentBuilder,
+    GetTablePolicyFluentBuilder, GetTableStorageClassFluentBuilder, ListNamespacesFluentBuilder,
+    ListTableBucketsFluentBuilder, ListTablesFluentBuilder, ListTagsForResourceFluentBuilder,
+    PutTableBucketEncryptionFluentBuilder, PutTableBucketPolicyFluentBuilder,
+    PutTableBucketStorageClassFluentBuilder, PutTablePolicyFluentBuilder, RenameTableFluentBuilder,
+    TagResourceFluentBuilder, UntagResourceFluentBuilder, UpdateTableMetadataLocationFluentBuilder,
 };
 use crate::credential::Credentials;
 use crate::endpoint::ClientConfig;
@@ -267,5 +270,40 @@ impl Client {
     /// リソースからタグを削除する
     pub fn untag_resource(&self) -> UntagResourceFluentBuilder<'_> {
         UntagResourceFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットの暗号化設定を設定する
+    pub fn put_table_bucket_encryption(&self) -> PutTableBucketEncryptionFluentBuilder<'_> {
+        PutTableBucketEncryptionFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットの暗号化設定を取得する
+    pub fn get_table_bucket_encryption(&self) -> GetTableBucketEncryptionFluentBuilder<'_> {
+        GetTableBucketEncryptionFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットの暗号化設定を削除する
+    pub fn delete_table_bucket_encryption(&self) -> DeleteTableBucketEncryptionFluentBuilder<'_> {
+        DeleteTableBucketEncryptionFluentBuilder::new(self)
+    }
+
+    /// テーブルの暗号化設定を取得する
+    pub fn get_table_encryption(&self) -> GetTableEncryptionFluentBuilder<'_> {
+        GetTableEncryptionFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのストレージクラス設定を設定する
+    pub fn put_table_bucket_storage_class(&self) -> PutTableBucketStorageClassFluentBuilder<'_> {
+        PutTableBucketStorageClassFluentBuilder::new(self)
+    }
+
+    /// テーブルバケットのストレージクラス設定を取得する
+    pub fn get_table_bucket_storage_class(&self) -> GetTableBucketStorageClassFluentBuilder<'_> {
+        GetTableBucketStorageClassFluentBuilder::new(self)
+    }
+
+    /// テーブルのストレージクラス設定を取得する
+    pub fn get_table_storage_class(&self) -> GetTableStorageClassFluentBuilder<'_> {
+        GetTableStorageClassFluentBuilder::new(self)
     }
 }
