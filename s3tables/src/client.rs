@@ -9,8 +9,9 @@ use crate::api::{
     GetNamespaceFluentBuilder, GetTableBucketFluentBuilder, GetTableBucketPolicyFluentBuilder,
     GetTableFluentBuilder, GetTableMetadataLocationFluentBuilder, GetTablePolicyFluentBuilder,
     ListNamespacesFluentBuilder, ListTableBucketsFluentBuilder, ListTablesFluentBuilder,
-    PutTableBucketPolicyFluentBuilder, PutTablePolicyFluentBuilder, RenameTableFluentBuilder,
-    UpdateTableMetadataLocationFluentBuilder,
+    ListTagsForResourceFluentBuilder, PutTableBucketPolicyFluentBuilder,
+    PutTablePolicyFluentBuilder, RenameTableFluentBuilder, TagResourceFluentBuilder,
+    UntagResourceFluentBuilder, UpdateTableMetadataLocationFluentBuilder,
 };
 use crate::credential::Credentials;
 use crate::endpoint::ClientConfig;
@@ -251,5 +252,20 @@ impl Client {
     /// テーブルのポリシーを削除する
     pub fn delete_table_policy(&self) -> DeleteTablePolicyFluentBuilder<'_> {
         DeleteTablePolicyFluentBuilder::new(self)
+    }
+
+    /// リソースのタグを一覧する
+    pub fn list_tags_for_resource(&self) -> ListTagsForResourceFluentBuilder<'_> {
+        ListTagsForResourceFluentBuilder::new(self)
+    }
+
+    /// リソースにタグを付与する
+    pub fn tag_resource(&self) -> TagResourceFluentBuilder<'_> {
+        TagResourceFluentBuilder::new(self)
+    }
+
+    /// リソースからタグを削除する
+    pub fn untag_resource(&self) -> UntagResourceFluentBuilder<'_> {
+        UntagResourceFluentBuilder::new(self)
     }
 }

@@ -3,6 +3,7 @@
 //! 名前は API の camelCase を snake_case にしたものである。
 //! 応答に必ず含まれるメンバーは `Option` にしない。無いとパースは失敗する。
 
+use std::collections::HashMap;
 use std::time::SystemTime;
 
 use super::enums::{OpenTableFormat, TableBucketType, TableType};
@@ -261,3 +262,18 @@ pub struct PutTablePolicyOutput {}
 /// DeleteTablePolicy の結果
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeleteTablePolicyOutput {}
+
+/// ListTagsForResource の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListTagsForResourceOutput {
+    /// リソースに付与されたタグ。無いときは `None`
+    pub tags: Option<HashMap<String, String>>,
+}
+
+/// TagResource の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TagResourceOutput {}
+
+/// UntagResource の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UntagResourceOutput {}

@@ -6,6 +6,7 @@ mod namespace;
 mod policy;
 mod table;
 mod table_bucket;
+mod tags;
 
 use std::collections::HashMap;
 
@@ -29,6 +30,9 @@ pub use table::{
 pub use table_bucket::{
     CreateTableBucketFluentBuilder, DeleteTableBucketFluentBuilder, GetTableBucketFluentBuilder,
     ListTableBucketsFluentBuilder,
+};
+pub use tags::{
+    ListTagsForResourceFluentBuilder, TagResourceFluentBuilder, UntagResourceFluentBuilder,
 };
 
 /// 必須の文字列を取り出す
@@ -153,6 +157,13 @@ pub(crate) fn validate_encryption(config: &EncryptionConfiguration) -> Result<()
 /// 仕様: `api/API_s3Buckets_CreateTableBucket.md` の `tags`。
 /// キーは 1 以上 128 以下、値は 0 以上 256 以下。
 pub(crate) fn validate_tags(tags: &HashMap<String, String>) -> Result<(), Error> {
+    // 仕様: TagResource の「1 リソースあたり最大 50 タグ」
+    // CreateTableBucket と CreateTable のタグにも同じ上限を適用する
+    if tags.len() > 50 {
+        return Err(Error::InvalidInput(
+            "tags must contain at most 50 entries".to_string(),
+        ));
+    }
     for (key, value) in tags {
         validate_bounded(key, 1, 128, "tag key")?;
         validate_bounded(value, 0, 256, "tag value")?;

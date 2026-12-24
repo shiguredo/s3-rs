@@ -3,6 +3,7 @@
 //! フィールド名は s3-md の `api/API_s3Buckets_*.md` に合わせる。
 //! サービスがフィールドを増やすことがあるため、未知のメンバーは無視する。
 
+use std::collections::HashMap;
 use std::time::SystemTime;
 
 use nojson::{JsonValueKind, RawJson, RawJsonValue};
@@ -107,6 +108,34 @@ pub(crate) fn opt_string_array(
         items.push(text.into_owned());
     }
     Ok(Some(items))
+}
+
+/// 文字列から文字列への map メンバーを返す。無い、または JSON null のときは `None`
+///
+/// タグのようにキーも値も文字列のオブジェクトを読む。
+pub(crate) fn opt_string_map(
+    value: RawJsonValue<'_, '_>,
+    name: &str,
+) -> Result<Option<HashMap<String, String>>, Error> {
+    let Some(member) = present_member(value, name)? else {
+        return Ok(None);
+    };
+    let mut map = HashMap::new();
+    for (key, element) in member
+        .to_object()
+        .map_err(|error| member_error(name, error))?
+    {
+        let key = key
+            .to_unquoted_string_str()
+            .map_err(|error| member_error(name, error))?
+            .into_owned();
+        let text = element
+            .to_unquoted_string_str()
+            .map_err(|error| member_error(name, error))?
+            .into_owned();
+        map.insert(key, text);
+    }
+    Ok(Some(map))
 }
 
 /// timestamp メンバーを返す

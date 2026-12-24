@@ -2,7 +2,7 @@
 
 - Priority: Medium
 - Created: 2026-12-23
-- Completed: {YYYY-MM-DD}
+- Completed: 2026-12-23
 - Branch: feature/add-s3tables-tags
 - Polished: {YYYY-MM-DD}
 
@@ -79,3 +79,13 @@
 - UntagResource: https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_UntagResource.html
 
 > Removes the specified user-defined tags from an Amazon S3 Tables resource. You can pass one or more tag keys.
+
+## 解決方法
+
+- `s3tables/src/api/tags.rs` に ListTagsForResource、TagResource、UntagResource の Fluent Builder を追加した
+- `json.rs` に文字列から文字列への map を読む `opt_string_map` を追加し、ListTagsForResource の `tags` を解釈できるようにした
+- `TagResource` のタグは必須とし、`validate_tags` でキーと値の長さ、および 1 リソースあたり 50 タグの上限を検証した。上限は `CreateTableBucket` と `CreateTable` のタグにも適用される
+- `UntagResource` のタグキーは 1 個以上必要とし、各キーを 1 文字以上 128 文字以下で検証した。クエリは `tagKeys` をキーの数だけ繰り返す
+- `ListTagsForResourceOutput`、`TagResourceOutput`、`UntagResourceOutput` を追加し、`Client` に 3 メソッドを追加した。README と `lib.rs` の未対応リストを更新した
+- `s3tables/tests/test_api.rs` にパス、ボディ、クエリ、成功レスポンス、不正入力のテストを追加した
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p shiguredo_s3tables --tests`、`cargo test -p shiguredo_s3tables --doc` が通ることを確認した

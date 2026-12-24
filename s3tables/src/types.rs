@@ -16,7 +16,7 @@ pub use output::{
     DeleteTableBucketOutput, DeleteTableBucketPolicyOutput, DeleteTableOutput,
     DeleteTablePolicyOutput, GetNamespaceOutput, GetTableBucketOutput, GetTableBucketPolicyOutput,
     GetTableMetadataLocationOutput, GetTableOutput, GetTablePolicyOutput, ListNamespacesOutput,
-    ListTableBucketsOutput, ListTablesOutput, NamespaceSummary, PutTableBucketPolicyOutput,
-    PutTablePolicyOutput, RenameTableOutput, TableBucketSummary, TableSummary,
-    UpdateTableMetadataLocationOutput,
+    ListTableBucketsOutput, ListTablesOutput, ListTagsForResourceOutput, NamespaceSummary,
+    PutTableBucketPolicyOutput, PutTablePolicyOutput, RenameTableOutput, TableBucketSummary,
+    TableSummary, TagResourceOutput, UntagResourceOutput, UpdateTableMetadataLocationOutput,
 };

@@ -595,3 +595,143 @@ fn rejects_invalid_policy_input() {
             .is_err()
     );
 }
+
+/// タグ系 3 操作のパス、ボディ、クエリが仕様どおりであること
+#[test]
+fn tag_operations_use_documented_paths() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let encoded = "arn%3Aaws%3As3tables%3Aus-east-1%3A123456789012%3Abucket%2Fanalytics";
+
+    let list = s3tables
+        .list_tags_for_resource()
+        .resource_arn(arn)
+        .build_request(fixed_now())
+        .expect("ListTagsForResource の構築に成功すること");
+    assert_eq!(list.method, "GET");
+    assert_eq!(list.uri, format!("/tag/{encoded}"));
+    assert!(list.body.is_empty());
+
+    let tag = s3tables
+        .tag_resource()
+        .resource_arn(arn)
+        .tags("owner", "team")
+        .tags("env", "prod")
+        .build_request(fixed_now())
+        .expect("TagResource の構築に成功すること");
+    assert_eq!(tag.method, "POST");
+    assert_eq!(tag.uri, format!("/tag/{encoded}"));
+    assert_eq!(
+        std::str::from_utf8(&tag.body).expect("ボディが UTF-8 であること"),
+        r#"{"tags":{"env":"prod","owner":"team"}}"#
+    );
+
+    let untag = s3tables
+        .untag_resource()
+        .resource_arn(arn)
+        .tag_keys("owner")
+        .tag_keys("env")
+        .build_request(fixed_now())
+        .expect("UntagResource の構築に成功すること");
+    assert_eq!(untag.method, "DELETE");
+    assert_eq!(
+        untag.uri,
+        format!("/tag/{encoded}?tagKeys=env&tagKeys=owner")
+    );
+    assert!(untag.body.is_empty());
+
+    // 空白を含むキーがクエリでパーセントエンコードされること
+    let untag_space = s3tables
+        .untag_resource()
+        .resource_arn(arn)
+        .tag_keys("team name")
+        .tag_keys("env")
+        .build_request(fixed_now())
+        .expect("UntagResource の構築に成功すること");
+    assert_eq!(
+        untag_space.uri,
+        format!("/tag/{encoded}?tagKeys=env&tagKeys=team%20name")
+    );
+}
+
+/// タグのレスポンスと空ボディの成功を解釈できること
+#[test]
+fn parses_tag_responses() {
+    let listed =
+        shiguredo_s3tables::api::ListTagsForResourceFluentBuilder::parse_response(&response(
+            200,
+            vec![("content-type", "application/json")],
+            r#"{"tags":{"env":"prod","owner":"team"}}"#,
+        ))
+        .expect("ListTagsForResource の解析に成功すること");
+    let tags = listed.tags.expect("タグがあること");
+    assert_eq!(tags.get("env").map(String::as_str), Some("prod"));
+    assert_eq!(tags.get("owner").map(String::as_str), Some("team"));
+
+    let without_tags = shiguredo_s3tables::api::ListTagsForResourceFluentBuilder::parse_response(
+        &response(200, Vec::new(), "{}"),
+    )
+    .expect("タグが無いレスポンスの解析に成功すること");
+    assert!(without_tags.tags.is_none());
+
+    shiguredo_s3tables::api::TagResourceFluentBuilder::parse_response(&response(
+        200,
+        Vec::new(),
+        "",
+    ))
+    .expect("TagResource の 200 を成功として扱うこと");
+    shiguredo_s3tables::api::UntagResourceFluentBuilder::parse_response(&response(
+        204,
+        Vec::new(),
+        "",
+    ))
+    .expect("UntagResource の 204 を成功として扱うこと");
+}
+
+/// タグの制約違反はリクエストを作る前に返すこと
+#[test]
+fn rejects_invalid_tag_input() {
+    let s3tables = client("us-east-1", None);
+    let now = fixed_now();
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+
+    // 1 リソースあたり 50 タグの上限を超える
+    let mut over_limit = s3tables.tag_resource().resource_arn(arn);
+    for index in 0..=50 {
+        over_limit = over_limit.tags(format!("key{index}"), "value");
+    }
+    assert!(over_limit.build_request(now).is_err());
+
+    // タグキーの空文字列
+    assert!(
+        s3tables
+            .tag_resource()
+            .resource_arn(arn)
+            .tags("", "value")
+            .build_request(now)
+            .is_err()
+    );
+    // タグが未指定
+    assert!(
+        s3tables
+            .tag_resource()
+            .resource_arn(arn)
+            .build_request(now)
+            .is_err()
+    );
+    // タグキーが 0 個
+    assert!(
+        s3tables
+            .untag_resource()
+            .resource_arn(arn)
+            .build_request(now)
+            .is_err()
+    );
+    // リソースの ARN が未指定
+    assert!(
+        s3tables
+            .list_tags_for_resource()
+            .build_request(now)
+            .is_err()
+    );
+}
