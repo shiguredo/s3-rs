@@ -2,7 +2,7 @@
 
 - Priority: Medium
 - Created: 2026-12-23
-- Completed: {YYYY-MM-DD}
+- Completed: 2026-12-23
 - Branch: feature/add-s3tables-policy
 - Polished: {YYYY-MM-DD}
 
@@ -94,3 +94,13 @@
 - DeleteTablePolicy: https://docs.aws.amazon.com/AmazonS3/latest/API/API_s3Buckets_DeleteTablePolicy.html
 
 > Deletes a table policy.
+
+## 解決方法
+
+- `s3tables/src/api/policy.rs` に 6 操作の Fluent Builder を追加した。`table_path` は `table.rs` から `pub(crate)` にして再利用した
+- テーブルバケットポリシーは `table_bucket_arn` だけを、テーブルポリシーは `table_bucket_arn`、`namespace`、`name` を受け取る
+- `resourcePolicy` を 1 以上 20480 文字以下で検証し、空文字列や長すぎる値は `Error::InvalidInput` にした
+- `GetTableBucketPolicyOutput` と `GetTablePolicyOutput` に `resource_policy` を追加し、PUT と DELETE の出力型は空の構造体にした
+- `Client` に 6 メソッドを追加し、`api.rs`、`types.rs`、`lib.rs` で公開した。README と `lib.rs` の未対応リストを更新した
+- `s3tables/tests/test_api.rs` にパス、ボディ、成功レスポンス、不正入力のテストを追加した
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p shiguredo_s3tables --tests`、`cargo test -p shiguredo_s3tables --doc` が通ることを確認した

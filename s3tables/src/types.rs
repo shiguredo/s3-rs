@@ -13,8 +13,10 @@ pub use model::{
 };
 pub use output::{
     CreateNamespaceOutput, CreateTableBucketOutput, CreateTableOutput, DeleteNamespaceOutput,
-    DeleteTableBucketOutput, DeleteTableOutput, GetNamespaceOutput, GetTableBucketOutput,
-    GetTableMetadataLocationOutput, GetTableOutput, ListNamespacesOutput, ListTableBucketsOutput,
-    ListTablesOutput, NamespaceSummary, RenameTableOutput, TableBucketSummary, TableSummary,
+    DeleteTableBucketOutput, DeleteTableBucketPolicyOutput, DeleteTableOutput,
+    DeleteTablePolicyOutput, GetNamespaceOutput, GetTableBucketOutput, GetTableBucketPolicyOutput,
+    GetTableMetadataLocationOutput, GetTableOutput, GetTablePolicyOutput, ListNamespacesOutput,
+    ListTableBucketsOutput, ListTablesOutput, NamespaceSummary, PutTableBucketPolicyOutput,
+    PutTablePolicyOutput, RenameTableOutput, TableBucketSummary, TableSummary,
     UpdateTableMetadataLocationOutput,
 };

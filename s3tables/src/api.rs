@@ -3,6 +3,7 @@
 //! 各操作は Fluent Builder で署名済みリクエストを作り、レスポンス JSON をパースする。
 
 mod namespace;
+mod policy;
 mod table;
 mod table_bucket;
 
@@ -14,6 +15,11 @@ use crate::types::{EncryptionConfiguration, SseAlgorithm};
 pub use namespace::{
     CreateNamespaceFluentBuilder, DeleteNamespaceFluentBuilder, GetNamespaceFluentBuilder,
     ListNamespacesFluentBuilder,
+};
+pub use policy::{
+    DeleteTableBucketPolicyFluentBuilder, DeleteTablePolicyFluentBuilder,
+    GetTableBucketPolicyFluentBuilder, GetTablePolicyFluentBuilder,
+    PutTableBucketPolicyFluentBuilder, PutTablePolicyFluentBuilder,
 };
 pub use table::{
     CreateTableFluentBuilder, DeleteTableFluentBuilder, GetTableFluentBuilder,
