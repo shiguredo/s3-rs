@@ -7,8 +7,10 @@
 //! プロトコルは rest-json、デフォルトのホストは `s3tables.{region}.amazonaws.com` である。
 //!
 //! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location、
-//! ポリシー、タグ、暗号化設定、ストレージクラス設定、メンテナンス、レコード有効期限の
-//! 管理 API と、`CreateTable` の Iceberg `metadata` である。レプリケーションはまだ扱わない。
+//! ポリシー、タグ、暗号化設定、ストレージクラス設定、メンテナンス、レコード有効期限、
+//! レプリケーションの管理 API と、`CreateTable` の Iceberg `metadata` である。
+//! テーブルバケットのメトリクス設定、テーブル移行、Storage Lens for Tables、PutRows
+//! などはまだ扱わない。
 //!
 //! 仕様の出典は `shiguredo/s3-md` の `api/API_s3Buckets_*.md` と
 //! [Amazon S3 Tables API Reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Operations_Amazon_S3_Tables.html)
@@ -59,34 +61,46 @@ pub use credential::Credentials;
 pub use error::Error;
 pub use request::{S3TablesRequest, S3TablesResponse};
 pub use types::{
-    DeleteTableBucketEncryptionOutput, DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput,
-    EncryptionConfiguration, GetTableBucketEncryptionOutput,
+    CreateNamespaceOutput, CreateTableBucketOutput, CreateTableOutput, DeleteNamespaceOutput,
+    DeleteTableBucketEncryptionOutput, DeleteTableBucketOutput, DeleteTableBucketPolicyOutput,
+    DeleteTableBucketReplicationOutput, DeleteTableOutput, DeleteTablePolicyOutput,
+    DeleteTableReplicationOutput, EncryptionConfiguration, EncryptionConfigurationBuilder,
+    GetNamespaceOutput, GetTableBucketEncryptionOutput,
     GetTableBucketMaintenanceConfigurationOutput, GetTableBucketOutput, GetTableBucketPolicyOutput,
-    GetTableBucketStorageClassOutput, GetTableEncryptionOutput,
+    GetTableBucketReplicationOutput, GetTableBucketStorageClassOutput, GetTableEncryptionOutput,
     GetTableMaintenanceConfigurationOutput, GetTableMaintenanceJobStatusOutput,
-    GetTablePolicyOutput, GetTableRecordExpirationConfigurationOutput,
-    GetTableRecordExpirationJobStatusOutput, GetTableStorageClassOutput, IcebergCompactionSettings,
-    IcebergCompactionSettingsBuilder, IcebergCompactionStrategy, IcebergMetadata,
-    IcebergMetadataBuilder, IcebergNullOrder, IcebergPartitionField, IcebergPartitionFieldBuilder,
-    IcebergPartitionSpec, IcebergPartitionSpecBuilder, IcebergSchema, IcebergSchemaBuilder,
-    IcebergSchemaV2, IcebergSchemaV2Builder, IcebergSnapshotManagementSettings,
-    IcebergSnapshotManagementSettingsBuilder, IcebergSortDirection, IcebergSortField,
-    IcebergSortFieldBuilder, IcebergSortOrder, IcebergSortOrderBuilder,
-    IcebergUnreferencedFileRemovalSettings, IcebergUnreferencedFileRemovalSettingsBuilder,
-    JobStatus, ListTagsForResourceOutput, MaintenanceStatus, ManagedTableInformation,
-    OpenTableFormat, PutTableBucketEncryptionOutput, PutTableBucketMaintenanceConfigurationOutput,
-    PutTableBucketPolicyOutput, PutTableBucketStorageClassOutput,
+    GetTableMetadataLocationOutput, GetTableOutput, GetTablePolicyOutput,
+    GetTableRecordExpirationConfigurationOutput, GetTableRecordExpirationJobStatusOutput,
+    GetTableReplicationOutput, GetTableReplicationStatusOutput, GetTableStorageClassOutput,
+    IcebergCompactionSettings, IcebergCompactionSettingsBuilder, IcebergCompactionStrategy,
+    IcebergMetadata, IcebergMetadataBuilder, IcebergNullOrder, IcebergPartitionField,
+    IcebergPartitionFieldBuilder, IcebergPartitionSpec, IcebergPartitionSpecBuilder, IcebergSchema,
+    IcebergSchemaBuilder, IcebergSchemaV2, IcebergSchemaV2Builder,
+    IcebergSnapshotManagementSettings, IcebergSnapshotManagementSettingsBuilder,
+    IcebergSortDirection, IcebergSortField, IcebergSortFieldBuilder, IcebergSortOrder,
+    IcebergSortOrderBuilder, IcebergUnreferencedFileRemovalSettings,
+    IcebergUnreferencedFileRemovalSettingsBuilder, JobStatus, LastSuccessfulReplicatedUpdate,
+    ListNamespacesOutput, ListTableBucketsOutput, ListTablesOutput, ListTagsForResourceOutput,
+    MaintenanceStatus, ManagedTableInformation, NamespaceSummary, OpenTableFormat,
+    PutTableBucketEncryptionOutput, PutTableBucketMaintenanceConfigurationOutput,
+    PutTableBucketPolicyOutput, PutTableBucketReplicationOutput, PutTableBucketStorageClassOutput,
     PutTableMaintenanceConfigurationOutput, PutTablePolicyOutput,
-    PutTableRecordExpirationConfigurationOutput, ReplicationInformation, SchemaField,
-    SchemaFieldBuilder, SchemaV2Field, SchemaV2FieldBuilder, SchemaV2FieldType, SchemaV2FieldValue,
-    SseAlgorithm, StorageClass, StorageClassConfiguration,
+    PutTableRecordExpirationConfigurationOutput, PutTableReplicationOutput, RenameTableOutput,
+    ReplicationDestination, ReplicationDestinationBuilder, ReplicationDestinationStatusModel,
+    ReplicationInformation, ReplicationStatus, SchemaField, SchemaFieldBuilder, SchemaV2Field,
+    SchemaV2FieldBuilder, SchemaV2FieldType, SchemaV2FieldValue, SseAlgorithm, StorageClass,
+    StorageClassConfiguration, StorageClassConfigurationBuilder,
     TableBucketMaintenanceConfigurationValue, TableBucketMaintenanceConfigurationValueBuilder,
-    TableBucketMaintenanceSettings, TableBucketMaintenanceType, TableBucketType,
-    TableMaintenanceConfigurationValue, TableMaintenanceConfigurationValueBuilder,
+    TableBucketMaintenanceSettings, TableBucketMaintenanceType,
+    TableBucketReplicationConfiguration, TableBucketReplicationConfigurationBuilder,
+    TableBucketReplicationRule, TableBucketReplicationRuleBuilder, TableBucketSummary,
+    TableBucketType, TableMaintenanceConfigurationValue, TableMaintenanceConfigurationValueBuilder,
     TableMaintenanceJobStatusValue, TableMaintenanceJobType, TableMaintenanceSettings,
     TableMaintenanceType, TableMetadata, TableRecordExpirationConfigurationValue,
     TableRecordExpirationConfigurationValueBuilder, TableRecordExpirationJobMetrics,
     TableRecordExpirationJobStatus, TableRecordExpirationSettings,
-    TableRecordExpirationSettingsBuilder, TableRecordExpirationStatus, TableType,
-    TagResourceOutput, UntagResourceOutput,
+    TableRecordExpirationSettingsBuilder, TableRecordExpirationStatus,
+    TableReplicationConfiguration, TableReplicationConfigurationBuilder, TableReplicationRule,
+    TableReplicationRuleBuilder, TableSummary, TableType, TagResourceOutput, UntagResourceOutput,
+    UpdateTableMetadataLocationOutput,
 };

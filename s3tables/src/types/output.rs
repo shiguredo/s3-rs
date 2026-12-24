@@ -15,7 +15,10 @@ use super::maintenance::{
     TableMaintenanceJobStatusValue, TableRecordExpirationConfigurationValue,
     TableRecordExpirationJobMetrics,
 };
-use super::model::{EncryptionConfiguration, ManagedTableInformation, StorageClassConfiguration};
+use super::model::{
+    EncryptionConfiguration, ManagedTableInformation, ReplicationDestinationStatusModel,
+    StorageClassConfiguration, TableBucketReplicationConfiguration, TableReplicationConfiguration,
+};
 
 /// CreateTableBucket の結果
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -384,4 +387,57 @@ pub struct GetTableRecordExpirationJobStatusOutput {
     pub failure_message: Option<String>,
     /// 直近のジョブのメトリクス
     pub metrics: Option<TableRecordExpirationJobMetrics>,
+}
+
+/// GetTableBucketReplication の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableBucketReplicationOutput {
+    /// 設定の現在の状態を表す version token
+    pub version_token: String,
+    /// テーブルバケットのレプリケーション設定
+    pub configuration: Option<TableBucketReplicationConfiguration>,
+}
+
+/// PutTableBucketReplication の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableBucketReplicationOutput {
+    /// 新しい version token
+    pub version_token: String,
+    /// レプリケーション設定の操作の状態
+    pub status: String,
+}
+
+/// DeleteTableBucketReplication の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTableBucketReplicationOutput {}
+
+/// GetTableReplication の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableReplicationOutput {
+    /// 設定の現在の状態を表す version token
+    pub version_token: String,
+    /// テーブルのレプリケーション設定
+    pub configuration: Option<TableReplicationConfiguration>,
+}
+
+/// PutTableReplication の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutTableReplicationOutput {
+    /// 新しい version token
+    pub version_token: String,
+    /// レプリケーション設定の操作の状態
+    pub status: String,
+}
+
+/// DeleteTableReplication の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteTableReplicationOutput {}
+
+/// GetTableReplicationStatus の結果
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetTableReplicationStatusOutput {
+    /// レプリケーションされるソーステーブルの ARN
+    pub source_table_arn: String,
+    /// レプリケーション先ごとの状態
+    pub destinations: Vec<ReplicationDestinationStatusModel>,
 }

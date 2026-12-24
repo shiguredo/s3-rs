@@ -10,9 +10,9 @@ mod output;
 
 pub use enums::{
     IcebergCompactionStrategy, IcebergNullOrder, IcebergSortDirection, JobStatus,
-    MaintenanceStatus, OpenTableFormat, SchemaV2FieldType, SseAlgorithm, StorageClass,
-    TableBucketMaintenanceType, TableBucketType, TableMaintenanceJobType, TableMaintenanceType,
-    TableRecordExpirationJobStatus, TableRecordExpirationStatus, TableType,
+    MaintenanceStatus, OpenTableFormat, ReplicationStatus, SchemaV2FieldType, SseAlgorithm,
+    StorageClass, TableBucketMaintenanceType, TableBucketType, TableMaintenanceJobType,
+    TableMaintenanceType, TableRecordExpirationJobStatus, TableRecordExpirationStatus, TableType,
 };
 pub use iceberg::{
     IcebergMetadata, IcebergMetadataBuilder, IcebergPartitionField, IcebergPartitionFieldBuilder,
@@ -33,22 +33,30 @@ pub use maintenance::{
     TableRecordExpirationSettingsBuilder,
 };
 pub use model::{
-    EncryptionConfiguration, EncryptionConfigurationBuilder, ManagedTableInformation,
-    ReplicationInformation, StorageClassConfiguration, StorageClassConfigurationBuilder,
+    EncryptionConfiguration, EncryptionConfigurationBuilder, LastSuccessfulReplicatedUpdate,
+    ManagedTableInformation, ReplicationDestination, ReplicationDestinationBuilder,
+    ReplicationDestinationStatusModel, ReplicationInformation, StorageClassConfiguration,
+    StorageClassConfigurationBuilder, TableBucketReplicationConfiguration,
+    TableBucketReplicationConfigurationBuilder, TableBucketReplicationRule,
+    TableBucketReplicationRuleBuilder, TableReplicationConfiguration,
+    TableReplicationConfigurationBuilder, TableReplicationRule, TableReplicationRuleBuilder,
 };
 pub use output::{
     CreateNamespaceOutput, CreateTableBucketOutput, CreateTableOutput, DeleteNamespaceOutput,
     DeleteTableBucketEncryptionOutput, DeleteTableBucketOutput, DeleteTableBucketPolicyOutput,
-    DeleteTableOutput, DeleteTablePolicyOutput, GetNamespaceOutput, GetTableBucketEncryptionOutput,
+    DeleteTableBucketReplicationOutput, DeleteTableOutput, DeleteTablePolicyOutput,
+    DeleteTableReplicationOutput, GetNamespaceOutput, GetTableBucketEncryptionOutput,
     GetTableBucketMaintenanceConfigurationOutput, GetTableBucketOutput, GetTableBucketPolicyOutput,
-    GetTableBucketStorageClassOutput, GetTableEncryptionOutput,
+    GetTableBucketReplicationOutput, GetTableBucketStorageClassOutput, GetTableEncryptionOutput,
     GetTableMaintenanceConfigurationOutput, GetTableMaintenanceJobStatusOutput,
     GetTableMetadataLocationOutput, GetTableOutput, GetTablePolicyOutput,
     GetTableRecordExpirationConfigurationOutput, GetTableRecordExpirationJobStatusOutput,
-    GetTableStorageClassOutput, ListNamespacesOutput, ListTableBucketsOutput, ListTablesOutput,
-    ListTagsForResourceOutput, NamespaceSummary, PutTableBucketEncryptionOutput,
-    PutTableBucketMaintenanceConfigurationOutput, PutTableBucketPolicyOutput,
-    PutTableBucketStorageClassOutput, PutTableMaintenanceConfigurationOutput, PutTablePolicyOutput,
-    PutTableRecordExpirationConfigurationOutput, RenameTableOutput, TableBucketSummary,
-    TableSummary, TagResourceOutput, UntagResourceOutput, UpdateTableMetadataLocationOutput,
+    GetTableReplicationOutput, GetTableReplicationStatusOutput, GetTableStorageClassOutput,
+    ListNamespacesOutput, ListTableBucketsOutput, ListTablesOutput, ListTagsForResourceOutput,
+    NamespaceSummary, PutTableBucketEncryptionOutput, PutTableBucketMaintenanceConfigurationOutput,
+    PutTableBucketPolicyOutput, PutTableBucketReplicationOutput, PutTableBucketStorageClassOutput,
+    PutTableMaintenanceConfigurationOutput, PutTablePolicyOutput,
+    PutTableRecordExpirationConfigurationOutput, PutTableReplicationOutput, RenameTableOutput,
+    TableBucketSummary, TableSummary, TagResourceOutput, UntagResourceOutput,
+    UpdateTableMetadataLocationOutput,
 };

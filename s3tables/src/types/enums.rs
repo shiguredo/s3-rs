@@ -1067,3 +1067,72 @@ impl FromStr for IcebergCompactionStrategy {
         Ok(Self::from(value))
     }
 }
+
+/// テーブルのレプリケーション状態
+///
+/// 仕様: `api/API_s3Buckets_ReplicationDestinationStatusModel.md` の `replicationStatus`。
+/// 有効値は `pending`、`completed`、`failed`。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ReplicationStatus {
+    /// レプリケーション中
+    Pending,
+    /// レプリケーション済み
+    Completed,
+    /// レプリケーションに失敗した
+    Failed,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl ReplicationStatus {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Pending => "pending",
+            Self::Completed => "completed",
+            Self::Failed => "failed",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "pending" => Self::Pending,
+            "completed" => Self::Completed,
+            "failed" => Self::Failed,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["completed", "failed", "pending"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown replication status: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for ReplicationStatus {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for ReplicationStatus {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
