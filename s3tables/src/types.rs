@@ -3,10 +3,21 @@
 //! サブモジュールは private とし、外部からは `shiguredo_s3tables::types` だけを見せる。
 
 mod enums;
+mod iceberg;
 mod model;
 mod output;
 
-pub use enums::{OpenTableFormat, SseAlgorithm, StorageClass, TableBucketType, TableType};
+pub use enums::{
+    IcebergNullOrder, IcebergSortDirection, OpenTableFormat, SchemaV2FieldType, SseAlgorithm,
+    StorageClass, TableBucketType, TableType,
+};
+pub use iceberg::{
+    IcebergMetadata, IcebergMetadataBuilder, IcebergPartitionField, IcebergPartitionFieldBuilder,
+    IcebergPartitionSpec, IcebergPartitionSpecBuilder, IcebergSchema, IcebergSchemaBuilder,
+    IcebergSchemaV2, IcebergSchemaV2Builder, IcebergSortField, IcebergSortFieldBuilder,
+    IcebergSortOrder, IcebergSortOrderBuilder, SchemaField, SchemaFieldBuilder, SchemaV2Field,
+    SchemaV2FieldBuilder, SchemaV2FieldValue, TableMetadata,
+};
 pub use model::{
     EncryptionConfiguration, EncryptionConfigurationBuilder, ManagedTableInformation,
     ReplicationInformation, StorageClassConfiguration, StorageClassConfigurationBuilder,

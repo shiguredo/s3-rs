@@ -325,3 +325,195 @@ impl FromStr for OpenTableFormat {
         Ok(Self::from(value))
     }
 }
+
+/// Iceberg schema v2 のトップレベルの型
+///
+/// 仕様: `api/API_s3Buckets_IcebergSchemaV2.md` の `type`。
+/// 有効値は `struct` だけである。将来増える可能性がある。
+/// aws-sdk-rust の型名が `SchemaV2FieldType` なので、それに合わせる。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum SchemaV2FieldType {
+    /// 構造体 (`struct`)
+    Struct,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl SchemaV2FieldType {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Struct => "struct",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "struct" => Self::Struct,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["struct"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown schema v2 field type: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for SchemaV2FieldType {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for SchemaV2FieldType {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// Iceberg のソート方向
+///
+/// 仕様: `api/API_s3Buckets_IcebergSortField.md` の `direction`。
+/// 有効値は `asc` と `desc`。将来増える可能性がある。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum IcebergSortDirection {
+    /// 昇順
+    Asc,
+    /// 降順
+    Desc,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl IcebergSortDirection {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "asc" => Self::Asc,
+            "desc" => Self::Desc,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["asc", "desc"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown iceberg sort direction: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for IcebergSortDirection {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for IcebergSortDirection {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
+/// Iceberg の null の並び順
+///
+/// 仕様: `api/API_s3Buckets_IcebergSortField.md` の `null-order`。
+/// 有効値は `nulls-first` と `nulls-last`。将来増える可能性がある。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum IcebergNullOrder {
+    /// null を先頭に置く
+    NullsFirst,
+    /// null を末尾に置く
+    NullsLast,
+    /// ドキュメントに無い値
+    Unknown(String),
+}
+
+impl IcebergNullOrder {
+    /// API の文字列を返す
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::NullsFirst => "nulls-first",
+            Self::NullsLast => "nulls-last",
+            Self::Unknown(value) => value,
+        }
+    }
+
+    /// API の文字列から作る。未知の値は `Unknown` にする
+    pub fn from_api_str(value: &str) -> Self {
+        match value {
+            "nulls-first" => Self::NullsFirst,
+            "nulls-last" => Self::NullsLast,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+
+    /// 既知の値だけを列挙する
+    pub const fn values() -> &'static [&'static str] {
+        &["nulls-first", "nulls-last"]
+    }
+
+    /// 既知の値だけを受け付ける
+    ///
+    /// 未知の値は `Error::InvalidInput` を返す。
+    pub fn try_parse(value: &str) -> Result<Self, Error> {
+        match Self::from_api_str(value) {
+            Self::Unknown(_) => Err(Error::InvalidInput(format!(
+                "unknown iceberg null order: {value}"
+            ))),
+            known => Ok(known),
+        }
+    }
+}
+
+impl From<&str> for IcebergNullOrder {
+    fn from(value: &str) -> Self {
+        Self::from_api_str(value)
+    }
+}
+
+impl FromStr for IcebergNullOrder {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}

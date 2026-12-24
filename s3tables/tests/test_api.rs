@@ -6,8 +6,11 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use shiguredo_s3tables::{
-    Client, Config, Credentials, EncryptionConfiguration, OpenTableFormat, S3TablesResponse,
-    SseAlgorithm, StorageClass, StorageClassConfiguration, TableBucketType,
+    Client, Config, Credentials, EncryptionConfiguration, IcebergMetadata, IcebergNullOrder,
+    IcebergPartitionField, IcebergPartitionSpec, IcebergSchema, IcebergSchemaV2,
+    IcebergSortDirection, IcebergSortField, IcebergSortOrder, OpenTableFormat, S3TablesResponse,
+    SchemaField, SchemaV2Field, SchemaV2FieldType, SchemaV2FieldValue, SseAlgorithm, StorageClass,
+    StorageClassConfiguration, TableBucketType, TableMetadata,
 };
 
 const ACCESS_KEY: &str = "AKIAIOSFODNN7EXAMPLE";
@@ -1003,4 +1006,230 @@ fn rejects_invalid_encryption_and_storage_class_input() {
             .build_request(now)
             .is_err()
     );
+}
+
+/// CreateTable の metadata が Iceberg の JSON 名で出力されること
+#[test]
+fn create_table_writes_iceberg_metadata() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+
+    let schema = IcebergSchema::builder()
+        .fields(
+            SchemaField::builder()
+                .id(1)
+                .name("id")
+                .r#type("long")
+                .required(true)
+                .build()
+                .expect("SchemaField の構築に成功すること"),
+        )
+        .build()
+        .expect("IcebergSchema の構築に成功すること");
+    let schema_v2 = IcebergSchemaV2::builder()
+        .r#type(SchemaV2FieldType::Struct)
+        .fields(
+            SchemaV2Field::builder()
+                .id(1)
+                .name("payload")
+                .required(true)
+                .r#type(SchemaV2FieldValue::json(r#"{"type":"struct","fields":[]}"#))
+                .doc("record")
+                .build()
+                .expect("SchemaV2Field の構築に成功すること"),
+        )
+        .schema_id(0)
+        .identifier_field_ids(1)
+        .build()
+        .expect("IcebergSchemaV2 の構築に成功すること");
+    let partition_spec = IcebergPartitionSpec::builder()
+        .fields(
+            IcebergPartitionField::builder()
+                .name("ts")
+                .source_id(1)
+                .transform("identity")
+                .field_id(1001)
+                .build()
+                .expect("IcebergPartitionField の構築に成功すること"),
+        )
+        .spec_id(0)
+        .build()
+        .expect("IcebergPartitionSpec の構築に成功すること");
+    let write_order = IcebergSortOrder::builder()
+        .order_id(1)
+        .fields(
+            IcebergSortField::builder()
+                .source_id(1)
+                .transform("identity")
+                .direction(IcebergSortDirection::Asc)
+                .null_order(IcebergNullOrder::NullsFirst)
+                .build()
+                .expect("IcebergSortField の構築に成功すること"),
+        )
+        .build()
+        .expect("IcebergSortOrder の構築に成功すること");
+    let metadata = IcebergMetadata::builder()
+        .schema(schema)
+        .schema_v2(schema_v2)
+        .partition_spec(partition_spec)
+        .write_order(write_order)
+        .properties("format-version", "2")
+        .properties("write.parquet.compression-codec", "zstd")
+        .build()
+        .expect("IcebergMetadata の構築に成功すること");
+
+    let request = s3tables
+        .create_table()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .format(OpenTableFormat::Iceberg)
+        .metadata(TableMetadata::Iceberg(metadata))
+        .build_request(fixed_now())
+        .expect("CreateTable の構築に成功すること");
+
+    let body = std::str::from_utf8(&request.body).expect("ボディが UTF-8 であること");
+    assert_eq!(
+        body,
+        concat!(
+            r#"{"format":"ICEBERG","metadata":{"iceberg":{"#,
+            r#""schema":{"fields":[{"id":1,"name":"id","type":"long","required":true}]},"#,
+            r#""schemaV2":{"type":"struct","fields":[{"id":1,"name":"payload","type":{"type":"struct","fields":[]},"required":true,"doc":"record"}],"schema-id":0,"identifier-field-ids":[1]},"#,
+            r#""partitionSpec":{"fields":[{"source-id":1,"transform":"identity","name":"ts","field-id":1001}],"spec-id":0},"#,
+            r#""writeOrder":{"order-id":1,"fields":[{"source-id":1,"transform":"identity","direction":"asc","null-order":"nulls-first"}]},"#,
+            r#""properties":{"format-version":"2","write.parquet.compression-codec":"zstd"}"#,
+            r#"}},"name":"orders"}"#
+        )
+    );
+}
+
+/// プリミティブ型のスキーマ v2 フィールドと required の既定値を扱えること
+#[test]
+fn create_table_writes_primitive_schema_v2_field() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+
+    let schema_v2 = IcebergSchemaV2::builder()
+        .r#type(SchemaV2FieldType::Struct)
+        .fields(
+            SchemaV2Field::builder()
+                .id(1)
+                .name("name")
+                .required(false)
+                .r#type(SchemaV2FieldValue::primitive("string"))
+                .build()
+                .expect("SchemaV2Field の構築に成功すること"),
+        )
+        .build()
+        .expect("IcebergSchemaV2 の構築に成功すること");
+    let metadata = IcebergMetadata::builder()
+        .schema_v2(schema_v2)
+        .build()
+        .expect("IcebergMetadata の構築に成功すること");
+    let request = s3tables
+        .create_table()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .format(OpenTableFormat::Iceberg)
+        .metadata(TableMetadata::Iceberg(metadata))
+        .build_request(fixed_now())
+        .expect("CreateTable の構築に成功すること");
+
+    let body = std::str::from_utf8(&request.body).expect("ボディが UTF-8 であること");
+    assert_eq!(
+        body,
+        r#"{"format":"ICEBERG","metadata":{"iceberg":{"schemaV2":{"type":"struct","fields":[{"id":1,"name":"name","type":"string","required":false}]}}},"name":"orders"}"#
+    );
+
+    // required を指定しない SchemaField は false として出力される
+    let schema = IcebergSchema::builder()
+        .fields(
+            SchemaField::builder()
+                .name("name")
+                .r#type("string")
+                .build()
+                .expect("SchemaField の構築に成功すること"),
+        )
+        .build()
+        .expect("IcebergSchema の構築に成功すること");
+    let metadata = IcebergMetadata::builder()
+        .schema(schema)
+        .build()
+        .expect("IcebergMetadata の構築に成功すること");
+    let request = s3tables
+        .create_table()
+        .table_bucket_arn(arn)
+        .namespace("sales")
+        .name("orders")
+        .format(OpenTableFormat::Iceberg)
+        .metadata(TableMetadata::Iceberg(metadata))
+        .build_request(fixed_now())
+        .expect("CreateTable の構築に成功すること");
+    let body = std::str::from_utf8(&request.body).expect("ボディが UTF-8 であること");
+    assert_eq!(
+        body,
+        r#"{"format":"ICEBERG","metadata":{"iceberg":{"schema":{"fields":[{"name":"name","type":"string","required":false}]}}},"name":"orders"}"#
+    );
+}
+
+/// 不正な metadata と必須フィールドの欠落を拒否すること
+#[test]
+fn rejects_invalid_iceberg_metadata() {
+    let s3tables = client("us-east-1", None);
+    let arn = "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics";
+    let now = fixed_now();
+
+    // TableMetadata::Unknown は送れない
+    assert!(
+        s3tables
+            .create_table()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .name("orders")
+            .format(OpenTableFormat::Iceberg)
+            .metadata(TableMetadata::Unknown)
+            .build_request(now)
+            .is_err()
+    );
+
+    // 複合型を表す JSON が壊れている
+    let broken = IcebergSchemaV2::builder()
+        .r#type(SchemaV2FieldType::Struct)
+        .fields(
+            SchemaV2Field::builder()
+                .id(1)
+                .name("payload")
+                .required(true)
+                .r#type(SchemaV2FieldValue::json("{not json"))
+                .build()
+                .expect("SchemaV2Field の構築に成功すること"),
+        )
+        .build()
+        .expect("IcebergSchemaV2 の構築に成功すること");
+    let metadata = IcebergMetadata::builder()
+        .schema_v2(broken)
+        .build()
+        .expect("IcebergMetadata の構築に成功すること");
+    assert!(
+        s3tables
+            .create_table()
+            .table_bucket_arn(arn)
+            .namespace("sales")
+            .name("orders")
+            .format(OpenTableFormat::Iceberg)
+            .metadata(TableMetadata::Iceberg(metadata))
+            .build_request(now)
+            .is_err()
+    );
+
+    // 必須フィールドの無いビルダー
+    assert!(IcebergSchema::builder().build().is_err());
+    assert!(IcebergSchemaV2::builder().build().is_err());
+    assert!(SchemaField::builder().build().is_err());
+    assert!(SchemaV2Field::builder().build().is_err());
+    assert!(IcebergPartitionSpec::builder().build().is_err());
+    assert!(IcebergPartitionField::builder().build().is_err());
+    assert!(IcebergSortOrder::builder().build().is_err());
+    assert!(IcebergSortField::builder().build().is_err());
 }

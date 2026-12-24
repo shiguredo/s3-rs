@@ -7,9 +7,9 @@
 //! プロトコルは rest-json、デフォルトのホストは `s3tables.{region}.amazonaws.com` である。
 //!
 //! 現在実装しているのは、テーブルバケット、namespace、テーブル、metadata location、
-//! ポリシー、タグ、暗号化設定、ストレージクラス設定の管理 API である。
-//! メンテナンス、レコード有効期限、レプリケーション、Iceberg スキーマ (`metadata`)
-//! はまだ扱わない。
+//! ポリシー、タグ、暗号化設定、ストレージクラス設定の管理 API と、
+//! `CreateTable` の Iceberg `metadata` である。メンテナンス、レコード有効期限、
+//! レプリケーションはまだ扱わない。
 //!
 //! 仕様の出典は `shiguredo/s3-md` の `api/API_s3Buckets_*.md` と
 //! [Amazon S3 Tables API Reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Operations_Amazon_S3_Tables.html)
@@ -63,9 +63,14 @@ pub use types::{
     DeleteTableBucketEncryptionOutput, DeleteTableBucketPolicyOutput, DeleteTablePolicyOutput,
     EncryptionConfiguration, GetTableBucketEncryptionOutput, GetTableBucketPolicyOutput,
     GetTableBucketStorageClassOutput, GetTableEncryptionOutput, GetTablePolicyOutput,
-    GetTableStorageClassOutput, ListTagsForResourceOutput, ManagedTableInformation,
+    GetTableStorageClassOutput, IcebergMetadata, IcebergMetadataBuilder, IcebergNullOrder,
+    IcebergPartitionField, IcebergPartitionFieldBuilder, IcebergPartitionSpec,
+    IcebergPartitionSpecBuilder, IcebergSchema, IcebergSchemaBuilder, IcebergSchemaV2,
+    IcebergSchemaV2Builder, IcebergSortDirection, IcebergSortField, IcebergSortFieldBuilder,
+    IcebergSortOrder, IcebergSortOrderBuilder, ListTagsForResourceOutput, ManagedTableInformation,
     OpenTableFormat, PutTableBucketEncryptionOutput, PutTableBucketPolicyOutput,
-    PutTableBucketStorageClassOutput, PutTablePolicyOutput, ReplicationInformation, SseAlgorithm,
-    StorageClass, StorageClassConfiguration, TableBucketType, TableType, TagResourceOutput,
-    UntagResourceOutput,
+    PutTableBucketStorageClassOutput, PutTablePolicyOutput, ReplicationInformation, SchemaField,
+    SchemaFieldBuilder, SchemaV2Field, SchemaV2FieldBuilder, SchemaV2FieldType, SchemaV2FieldValue,
+    SseAlgorithm, StorageClass, StorageClassConfiguration, TableBucketType, TableMetadata,
+    TableType, TagResourceOutput, UntagResourceOutput,
 };
